@@ -1,10 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createContext, Script } from 'node:vm';
 
-const root = new URL('../', import.meta.url);
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== '--site-dir' || !args[1])) {
+  console.error('Usage: node scripts/validate.mjs [--site-dir <directory>]');
+  process.exit(1);
+}
+const root = args.length ? pathToFileURL(`${resolve(args[1])}${sep}`) : new URL('../', import.meta.url);
 const directory = fileURLToPath(root);
 const coreMinimum = 49;
 const componentMinimum = 8;
@@ -27,17 +32,17 @@ const colorTokens = ['canvas', 'surface', 'ink', 'muted', 'accent', 'on-accent',
 const tokens = [...colorTokens, 'radius', 'control', 'shadow', 'font', 'weight', 'gap', 'duration', 'ease'];
 const requiredStaticFiles = [
   'index.html',
+  'library.html',
   'styles.css',
   'app.js',
   'catalog.js',
   'manifest.webmanifest',
   'favicon.svg',
   'assets/brand-mark.svg',
-  '.github/workflows/pages.yml',
 ];
 const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const color = /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|[a-z]+|(?:rgba?|hsla?|hwb|(?:ok)?(?:lab|lch)|color(?:-mix)?|light-dark|var|env|device-cmyk|contrast-color)\(.+\))$/is;
-const htmlTags = /<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/script\s*>|<(link|img|audio|video|source|use)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
+const htmlTags = /<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/script\s*>|<(a|link|img|audio|video|source|use|image|track|iframe|object|embed)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
 const cssAssets = /\burl\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]*))\s*\)|@import\s+(?:"([^"]*)"|'([^']*)')/gi;
 
 const issues = new Set();
@@ -112,7 +117,7 @@ function evaluate(file) {
   }
 }
 
-function asset(owner, value) {
+function asset(owner, value, documentLink = false) {
   const ref = value.trim();
   if (embedded(ref)) return null;
   if (!ref || /^(?:\/|[a-z][a-z\d+.-]*:)|\\/i.test(ref)) {
@@ -122,6 +127,7 @@ function asset(owner, value) {
   try {
     const url = new URL(ref, pathToFileURL(pathFor(owner)));
     if (!url.href.startsWith(root.href)) throw new Error('escapes the site root');
+    if (documentLink && url.pathname.endsWith('/')) url.pathname += 'index.html';
     const file = relative(directory, fileURLToPath(url)).split(sep).join('/');
     requireFile(file, owner);
     return file;
@@ -172,11 +178,24 @@ function isClassicScript(data) {
   return ['', 'text/javascript', 'application/javascript'].includes((data.type ?? '').trim().toLowerCase());
 }
 
-function checkPage() {
-  for (const file of requiredStaticFiles) requireFile(file);
-  const source = read('index.html');
+function scanPage(page, companion) {
+  const source = read(page);
   const links = new Set();
+  const cssFiles = new Set();
   const loads = new Map();
+  const anchorTargets = new Set();
+  const experience = page === 'index.html';
+  function pageAsset(owner, value) {
+    const file = asset(owner, value);
+    if (!file) return null;
+    if (experience && !/^(?:experience\/|assets\/|favicon\.svg$|manifest\.webmanifest$)/.test(file)) {
+      report(owner, `home page asset must be in experience/ or a shared public asset: ${file}`);
+    } else if (!experience && file.startsWith('experience/')) {
+      report(owner, `library must not load experience assets: ${file}`);
+    }
+    if (/\.css$/i.test(file)) cssFiles.add(file);
+    return file;
+  }
   if (source !== null) {
     const html = source.replace(/<!--[\s\S]*?-->/g, '');
     for (const match of html.matchAll(htmlTags)) {
@@ -185,61 +204,85 @@ function checkPage() {
       if (script !== undefined) {
         const classic = isClassicScript(data);
         if (data.src === undefined) {
-          if (classic) compile(`index.html inline script at line ${html.slice(0, match.index).split('\n').length}`, code);
+          const label = `${page} inline script at line ${html.slice(0, match.index).split('\n').length}`;
+          if (classic) compile(label, code);
+          else if (data.type?.trim().toLowerCase() === 'module') {
+            const result = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: code, encoding: 'utf8' });
+            if (result.error || result.status !== 0) report(label, result.error?.message ?? result.stderr.trim());
+          }
         } else {
-          const file = asset('index.html', data.src);
+          const file = pageAsset(page, data.src);
           if (!file) continue;
-          if (loads.has(file)) report('index.html', `loads ${file} more than once`);
+          if (loads.has(file)) report(page, `loads ${file} more than once`);
           loads.set(file, { position: match.index, deferred: 'defer' in data, ordered: classic && !('async' in data) && !('nomodule' in data) });
           if (classic) compile(file);
+        }
+      } else if (name.toLowerCase() === 'a') {
+        const href = data.href?.trim();
+        if (href && !/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) {
+          const target = asset(page, href, true);
+          if (target) anchorTargets.add(target);
         }
       } else if (name.toLowerCase() === 'link') {
         const rel = (data.rel ?? '').toLowerCase().split(/\s+/);
         if (rel.some((role) => /^(?:stylesheet|manifest|preload|modulepreload|.*-icon|icon)$/.test(role))) {
-          const file = asset('index.html', data.href ?? '');
-          if (file && rel.includes('stylesheet')) links.add(file);
+          const file = pageAsset(page, data.href ?? '');
+          if (file && rel.includes('stylesheet')) {
+            links.add(file);
+            cssFiles.add(file);
+          }
         }
       } else {
-        for (const key of ['src', 'poster', 'href', 'xlink:href']) {
-          if (data[key] !== undefined) asset('index.html', data[key]);
+        for (const key of ['src', 'poster', 'href', 'xlink:href', ...(name.toLowerCase() === 'object' ? ['data'] : [])]) {
+          if (data[key] !== undefined) pageAsset(page, data[key]);
         }
       }
     }
+    if (!anchorTargets.has(companion)) report(page, `missing a link to ${companion}`);
   }
+  for (const file of cssFiles) {
+    for (const ref of cssReferences(read(file) ?? '')) pageAsset(file, ref);
+  }
+  return { loads, links, found: source !== null };
+}
 
+function checkLibrary() {
+  const page = 'library.html';
+  const { loads, links, found } = scanPage(page, 'index.html');
   const bases = ['components', 'workbench', views, foundations, ...Object.values(packs)];
   const requiredScripts = ['catalog.js', 'style-lab.js', 'app.js', ...bases.map((base) => `${base}.js`)];
   const requiredStyles = ['styles.css', 'style-lab.css', ...bases.map((base) => `${base}.css`)];
   for (const file of requiredScripts) {
     compile(file);
-    if (source === null) continue;
-    if (!loads.has(file)) report('index.html', `does not load ${file}`);
-    else if (!loads.get(file).ordered) report('index.html', `${file} must be a classic script without async or nomodule`);
+    if (!found) continue;
+    if (!loads.has(file)) report(page, `does not load ${file}`);
+    else if (!loads.get(file).ordered) report(page, `${file} must be a classic script without async or nomodule`);
   }
   for (const file of requiredStyles) {
     requireFile(file);
-    if (source !== null && !links.has(file)) report('index.html', `does not link stylesheet ${file}`);
+    if (found && !links.has(file)) report(page, `does not link stylesheet ${file}`);
   }
   function before(dependency, consumer) {
     const first = loads.get(dependency);
     const second = loads.get(consumer);
     if (first && second && (first.position >= second.position || (first.deferred && !second.deferred))) {
-      report('index.html', `${dependency} must run before ${consumer}; check order and defer`);
+      report(page, `${dependency} must run before ${consumer}; check order and defer`);
     }
   }
   for (const base of [...Object.values(packs), foundations]) before(`${base}.js`, 'style-lab.js');
   before('style-lab.js', 'workbench.js');
   for (const file of ['catalog.js', 'components.js', `${views}.js`, 'style-lab.js', 'workbench.js']) before(file, 'app.js');
 
-  for (const file of new Set([...requiredStyles, ...links])) {
-    for (const ref of cssReferences(read(file) ?? '')) asset(file, ref);
-  }
+}
+
+function checkManifest() {
   const manifest = read('manifest.webmanifest');
   if (manifest !== null) {
     try {
       const data = JSON.parse(manifest);
       if (!object(data)) report('manifest.webmanifest', 'expected a JSON object');
-      else if (data.icons !== undefined) {
+      else {
+        if (data.start_url !== './' || data.scope !== './') report('manifest.webmanifest', 'start_url and scope must be ./');
         if (!Array.isArray(data.icons)) report('manifest.webmanifest', 'icons must be an array');
         else for (const icon of data.icons) asset('manifest.webmanifest', object(icon) && text(icon.src) ? icon.src : '');
       }
@@ -493,7 +536,10 @@ function checkLab(styleIds) {
   return count;
 }
 
-checkPage();
+for (const file of requiredStaticFiles) requireFile(file);
+scanPage('index.html', 'library.html');
+checkLibrary();
+checkManifest();
 checkJavaScriptSyntax();
 const coreCount = checkCatalog('catalog.js', 'SIMPUI_CATALOG');
 const componentCount = checkCatalog('components.js', 'SIMPUI_COMPONENT_CATALOG', 'component');
@@ -509,6 +555,6 @@ if (issues.size) {
   console.error(`SimpUI validation failed (${issues.size}):\n${[...issues].map((issue) => `- ${issue}`).join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`SimpUI validation passed: UI Style Library — ${styleSampleCount} styled samples across ${styleCount} style systems, ${foundation.count} foundation probes.`);
+  console.log(`SimpUI validation passed: experience and library; ${styleSampleCount} styled samples across ${styleCount} style systems, ${foundation.count} foundation probes.`);
   console.log(`Secondary components and interactions — ${coreCount} generic patterns, ${componentCount} component source exporters, ${viewCount} app views.`);
 }

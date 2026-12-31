@@ -431,10 +431,10 @@ body.drawer-open { overflow: hidden; }
   .drawer-content, .drawer-header { padding-inline: 16px; }
 }
 
-@media (max-width: 349px) {
+@media (max-width: 419px) {
   html { scroll-padding-block-start: 108px; }
-  .header-inner { grid-template-columns: 1fr auto; gap: 0; padding-block: 8px; }
-  .site-nav { grid-area: 2 / 1 / 3 / -1; }
+  .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 0; padding-block: 8px; }
+  .site-nav { grid-area: 2 / 1 / 3 / -1; flex-wrap: wrap; }
 }
 
 @media (hover: none) { .search-box kbd { display: none; } }

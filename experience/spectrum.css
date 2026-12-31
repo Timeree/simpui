@@ -1,0 +1,156 @@
+.spectrum-scene {
+  --sp-bg: #181a17;
+  --sp-ink: #f1f0e9;
+  --sp-muted: #aaa99f;
+  --sp-line: rgb(241 240 233 / .2);
+  --sp-grid: rgb(241 240 233 / .07);
+  --sp-bed: #20221f;
+  --sp-stock: #30322e;
+  --sp-stock-edge: #232520;
+  --sp-accent: #dcfa54;
+  --sp-focus: var(--sp-accent);
+  background: var(--sp-bg);
+  color: var(--sp-ink);
+  transition: background-color .4s, color .4s;
+}
+
+html[data-spectrum="paper"] .spectrum-scene {
+  --sp-bg: #e8e7dd;
+  --sp-ink: #20211b;
+  --sp-muted: #55564b;
+  --sp-line: rgb(32 33 27 / .24);
+  --sp-grid: rgb(32 33 27 / .08);
+  --sp-bed: #deddd2;
+  --sp-stock: #f5f3e9;
+  --sp-stock-edge: #cfcdc0;
+  --sp-focus: #495500;
+}
+
+.spectrum-wrap {
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(36px, 5.5svh, 56px) var(--gutter, 20px) clamp(48px, 8svh, 80px);
+}
+
+.spectrum-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 24px; }
+.spectrum-title { margin: 8px 0 0; font-size: clamp(36px, 5.2vw, 76px); line-height: 1.06; letter-spacing: -.035em; font-weight: 600; }
+.spectrum-title br { display: none; }
+.spectrum-mark, .spectrum-side-note, .spectrum-index, .spectrum-axis, .spectrum-rack-label, .spectrum-foot {
+  color: var(--sp-muted);
+  font: 400 11px/1.5 var(--mono, monospace);
+}
+.spectrum-side-note, .spectrum-axis { text-align: right; }
+
+.spectrum-console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(248px, 27%, 336px);
+  min-height: clamp(350px, 53svh, 476px);
+  border-block: 1px solid var(--sp-line);
+}
+.spectrum-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  padding-inline: clamp(28px, 5vw, 80px);
+  background: repeating-linear-gradient(90deg, var(--sp-grid) 0 1px, transparent 1px 24px), var(--sp-bed);
+  transition: background-color .4s;
+}
+.spectrum-index, .spectrum-axis { position: absolute; z-index: 2; }
+.spectrum-index { left: 20px; top: 16px; }
+.spectrum-axis { right: 20px; bottom: 16px; }
+
+.spectrum-orbit {
+  position: relative;
+  grid-area: 1 / 1;
+  height: clamp(114px, 27svh, 238px);
+  overflow: hidden;
+  border: 1px solid var(--sp-line);
+  background: radial-gradient(var(--sp-grid) 1px, transparent 1px) 0 0 / 5px 5px, var(--sp-stock);
+  box-shadow: 0 8px 0 var(--sp-stock-edge);
+  transition: background-color .4s, box-shadow .4s;
+}
+.spectrum-orbit::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  border-bottom: 1px solid var(--sp-line);
+  background: repeating-linear-gradient(90deg, var(--sp-line) 0 1px, transparent 1px 4%);
+}
+.spectrum-orbit::after {
+  content: '';
+  position: absolute;
+  inset: 12px 0 0;
+  border-left: 2px solid var(--sp-accent);
+  background: linear-gradient(90deg, rgb(220 250 84 / .19), transparent 16%);
+  transform: translateX(54%);
+}
+.spectrum-signal {
+  position: relative;
+  grid-area: 1 / 1;
+  width: max-content;
+  margin-left: 7%;
+  pointer-events: none;
+  font-size: clamp(32px, 5.5vw, 80px);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.04em;
+}
+.spectrum-signal::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 12px;
+  background: linear-gradient(90deg, currentColor 19%, transparent 19% 21%, var(--sp-line) 21% 40%, transparent 40% 42%, var(--sp-muted) 42% 61%, transparent 61% 63%, var(--sp-line) 63% 82%, transparent 82% 84%, currentColor 84%);
+}
+
+.spectrum-rack { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(20px, 2.5vw, 36px); border-left: 1px solid var(--sp-line); }
+.spectrum-control { margin-top: 20px; }
+.spectrum-control h3 { margin: 0 0 8px; font-size: 14px; font-weight: 550; }
+.spectrum-options { display: flex; gap: 6px; }
+.spectrum-option {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--sp-line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--sp-ink);
+  font-size: 13px;
+  transition: background-color .18s, border-color .18s, color .18s;
+}
+.spectrum-option:hover { border-color: currentColor; }
+.spectrum-option[aria-pressed="true"] { background: var(--sp-accent); border-color: var(--sp-accent); color: #20211b; }
+.spectrum-option:focus-visible { outline: 2px solid var(--sp-focus); outline-offset: 2px; }
+.spectrum-readout { padding-top: 12px; border-top: 1px solid var(--sp-line); color: var(--sp-muted); font-size: 12px; }
+.spectrum-readout strong { display: block; color: var(--sp-ink); font-weight: 550; font-size: 14px; margin-bottom: 2px; }
+.spectrum-readout strong::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; vertical-align: 2px; background: var(--sp-focus); }
+.spectrum-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
+
+.spectrum-scene[data-spectrum-motion="on"] .spectrum-orbit::after { animation: spectrum-scan 5.4s linear infinite alternate; animation-play-state: paused; }
+.spectrum-scene[data-spectrum-motion="on"][data-spectrum-running] .spectrum-orbit::after { animation-play-state: running; }
+@keyframes spectrum-scan { from { transform: translateX(35%); } to { transform: translateX(94%); } }
+html[data-motion="off"] .spectrum-orbit::after { animation: none; }
+
+@media (max-width: 680px) {
+  .spectrum-wrap { padding-top: 32px; }
+  .spectrum-head { margin-bottom: 16px; }
+  .spectrum-side-note { display: none; }
+  .spectrum-console { grid-template-columns: 1fr; min-height: 0; }
+  .spectrum-stage { min-height: 188px; }
+  .spectrum-orbit { height: 104px; }
+  .spectrum-index { left: 12px; top: 8px; }
+  .spectrum-axis { right: 12px; bottom: 6px; }
+  .spectrum-axis br { display: none; }
+  .spectrum-rack { gap: 16px; padding: 16px 0; border-left: 0; border-top: 1px solid var(--sp-line); }
+  .spectrum-control { display: grid; grid-template-columns: 48px 1fr; align-items: center; margin-top: 8px; }
+  .spectrum-control h3 { margin: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="on"]) .spectrum-scene,
+  html:not([data-motion="on"]) .spectrum-scene * { transition: none; }
+}

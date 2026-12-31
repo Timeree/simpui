@@ -1,7 +1,7 @@
 {
-  "name": "SimpUI · UI 样式库",
+  "name": "SimpUI · 交互体验站",
   "short_name": "SimpUI",
-  "description": "按用途筛选 UI 样式，实时试用和对照，复制 CSS 令牌。",
+  "description": "在交互场景中探索界面技法，或进入样式与组件库深入试玩。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

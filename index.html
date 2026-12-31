@@ -3,148 +3,395 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="试玩 iOS、Material 等不同风格的界面样式，查看实现技法，复制当前预览的 CSS 令牌。">
-  <meta name="theme-color" content="#f5f6f8">
-  <title>SimpUI — UI 样式库</title>
+  <meta name="description" content="SimpUI 是一件可以亲手操作的界面装置。从第一道信号到最后一张回执，探索界面怎样回应你。">
+  <meta name="theme-color" content="#151613">
+  <title>SimpUI — 界面，有回应</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script>
     (() => {
-      let theme;
-      try { theme = localStorage.getItem('simpui-theme'); } catch {}
-      document.documentElement.dataset.theme = ['light', 'dark'].includes(theme)
-        ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      if (location.protocol === 'https:' || location.protocol === 'http:') {
+      const legacyRoutes = ['styles', 'atlas', 'style', 'compare', 'techniques', 'components', 'pattern', 'sample'];
+      function forwardLegacyRoute() {
+        let route;
+        try { route = decodeURIComponent(location.hash.slice(1).replace(/^\/+/, '').split('/')[0]); } catch { return false; }
+        if (!legacyRoutes.includes(route)) return false;
+        location.replace(`./library.html${location.search}${location.hash}`);
+        return true;
+      }
+      if (forwardLegacyRoute()) return;
+      addEventListener('hashchange', forwardLegacyRoute);
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
         const manifest = document.createElement('link');
         manifest.rel = 'manifest';
         manifest.href = './manifest.webmanifest';
         document.head.append(manifest);
       }
+      const root = document.documentElement;
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem('simpui-experience-v1')) || {}; } catch {}
+      root.dataset.spectrum = saved.spectrum === 'paper' ? 'paper' : 'graphite';
+      root.dataset.motion = saved.motion === 'off' || (saved.motion !== 'on' && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'off' : 'on';
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./style-lab.css">
-  <link rel="stylesheet" href="./styles/platform.css">
-  <link rel="stylesheet" href="./styles/systems.css">
-  <link rel="stylesheet" href="./styles/visual.css">
-  <link rel="stylesheet" href="./styles/foundations.css">
-  <link rel="stylesheet" href="./views.css">
-  <link rel="stylesheet" href="./components.css">
-  <link rel="stylesheet" href="./workbench.css">
-  <script src="./catalog.js" defer></script>
-  <script src="./views.js" defer></script>
-  <script src="./styles/platform.js" defer></script>
-  <script src="./styles/systems.js" defer></script>
-  <script src="./styles/visual.js" defer></script>
-  <script src="./styles/foundations.js" defer></script>
-  <script src="./style-lab.js" defer></script>
-  <script src="./components.js" defer></script>
-  <script src="./workbench.js" defer></script>
-  <script src="./app.js" defer></script>
+  <link rel="stylesheet" href="./experience/base.css">
+  <link rel="stylesheet" href="./experience/signal.css">
+  <link rel="stylesheet" href="./experience/aperture.css">
+  <link rel="stylesheet" href="./experience/mechanism.css">
+  <link rel="stylesheet" href="./experience/press.css">
+  <link rel="stylesheet" href="./experience/spectrum.css">
+  <link rel="stylesheet" href="./experience/trace.css">
+  <script src="./experience/settings.js" defer></script>
+  <script src="./experience/navigation.js" defer></script>
+  <script src="./experience/signal.js" defer></script>
+  <script src="./experience/aperture.js" defer></script>
+  <script src="./experience/mechanism.js" defer></script>
+  <script src="./experience/press.js" defer></script>
+  <script src="./experience/spectrum.js" defer></script>
+  <script src="./experience/trace.js" defer></script>
 </head>
 <body>
-  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
-    <symbol id="icon-brand" viewBox="0 0 64 64">
-      <rect width="64" height="64" rx="16" fill="#181a21"/>
-      <path d="M26 15h22a6 6 0 0 1 6 6v11q0 5-5 6v-5a11 11 0 0 0-11-11H20v-1a6 6 0 0 1 6-6Z" fill="#afc6f8"/>
-      <rect x="10" y="27" width="34" height="22" rx="6" fill="#f7f7f2"/>
-    </symbol>
-    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></symbol>
-    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
-    <symbol id="icon-up" viewBox="0 0 24 24"><path d="M12 19V5m-5 5 5-5 5 5"/></symbol>
-    <symbol id="icon-right" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
-    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></symbol>
-    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-    <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
-    <symbol id="icon-replay" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.3 7M3 5v6h6"/></symbol>
-    <symbol id="icon-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.3c0-1 .1-1.6-.5-2.2 3-.3 6.2-1.4 6.2-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.1-.3-3.7 1.4a13.6 13.6 0 0 0-6.7 0C6.2 1.6 5 1.9 5 1.9a4.8 4.8 0 0 0-.1 3.6 5.2 5.2 0 0 0-1.4 3.6c0 5.3 3.2 6.4 6.2 6.7-.5.5-.8 1.3-.7 2.2V21"/></symbol>
-  </svg>
-
-  <a class="skip-link" href="#main">跳到主要内容</a>
+  <a class="skip" href="#experience">跳到体验</a>
   <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="#styles" aria-label="SimpUI 首页 · UI 样式库">
-        <svg class="brand-icon" aria-hidden="true"><use href="#icon-brand"/></svg>
-        <span lang="en">SimpUI</span>
+    <div class="site-header__row wrap">
+      <a class="site-brand" href="#scene-signal" aria-label="SimpUI，回到首屏">
+        <img src="./favicon.svg" width="26" height="26" alt="">SimpUI
       </a>
-      <nav class="site-nav" aria-label="主导航">
-        <a href="#styles" data-nav="styles" aria-current="page"><span lang="en">UI</span> 样式库</a>
-        <a href="#techniques" data-nav="techniques">组件演示</a>
+      <nav class="site-rail" aria-label="体验章节">
+        <a href="#scene-signal" aria-label="01 信号">01</a>
+        <a href="#scene-aperture" aria-label="02 光阑">02</a>
+        <a href="#scene-mechanism" aria-label="03 机构">03</a>
+        <a href="#scene-press" aria-label="04 字压">04</a>
+        <a href="#scene-spectrum" aria-label="05 光谱台">05</a>
+        <a href="#scene-trace" aria-label="06 回执">06</a>
       </nav>
-      <div class="header-actions">
-        <a class="icon-button" href="https://github.com/Timeree/simpui" aria-label="查看 GitHub 仓库" title="GitHub 仓库">
-          <svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>
-        </a>
-        <button class="icon-button" id="theme-toggle" type="button" aria-label="切换为深色主题" title="切换为深色主题">
-          <svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg>
+      <div class="site-actions">
+        <button class="site-action" type="button" data-open-finder data-live aria-haspopup="dialog" aria-controls="scene-finder" aria-keyshortcuts="Control+k Meta+k">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.5 4.5"/></svg>
+          找技法 <kbd class="site-key" aria-hidden="true">⌘/Ctrl K</kbd>
         </button>
+        <a class="site-action" href="./library.html">技法库 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
       </div>
     </div>
+    <div class="site-progress" aria-hidden="true"></div>
   </header>
-
-  <main class="wrap" id="main" tabindex="-1">
-    <div class="catalog-view library-view" id="home-view">
-      <header class="catalog-intro library-intro">
-        <div>
-          <h1 class="page-title" id="library-title" tabindex="-1"><span lang="en">UI</span> 样式库</h1>
-          <p class="page-description">在卡片里试玩，打开详情查看技法和 CSS 令牌。</p>
+  <main id="experience" tabindex="-1">
+    <section class="scene sig-scene" id="scene-signal" aria-labelledby="sig-title">
+      <div class="sig-wrap">
+        <div class="sig-copy">
+          <p class="sig-mark"><span>01</span> / 信号仪</p>
+          <h1 class="sig-title" id="sig-title">界面，<span>有回应</span></h1>
+          <p class="sig-intro">每一次输入，都在屏幕上留下波形。</p>
+          <a class="sig-next" href="#scene-aperture"><span>02</span> 进入光阑 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10m0-7v7H6"/></svg></a>
         </div>
-        <a class="text-action library-compare" id="library-compare" href="#compare">风格对照 <svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></a>
-      </header>
-      <div id="style-browser"></div>
-      <noscript><p class="no-script">请启用 JavaScript 以试玩 UI 样式。</p></noscript>
-    </div>
-    <div class="page-view" id="page-view" hidden></div>
-  </main>
-
-  <footer class="site-footer wrap">
-    <p><span lang="en">SimpUI</span><span class="footer-note">互动示例为独立创作，非官方复刻。</span></p>
-    <button class="text-action" id="go-top" type="button">返回顶部 <svg class="icon" aria-hidden="true"><use href="#icon-up"/></svg></button>
-  </footer>
-
-  <dialog class="detail-drawer" id="pattern-detail" aria-labelledby="detail-title">
-    <div class="drawer-scroll">
-      <header class="drawer-header">
-        <span>示例详情</span>
-        <button class="icon-button" id="detail-close" type="button" aria-label="关闭详情" title="关闭详情" autofocus>
-          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
-        </button>
-      </header>
-      <div class="drawer-content">
-        <p class="specimen-label" id="detail-meta"></p>
-        <h2 id="detail-title"></h2>
-        <p class="detail-original" id="detail-original" lang="en" hidden></p>
-        <p class="detail-description" id="detail-description" hidden></p>
-        <section class="detail-section" aria-labelledby="detail-preview-title">
-          <div class="detail-section-heading">
-            <h3 id="detail-preview-title">实时预览</h3>
-            <button class="text-action" id="detail-reset" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-replay"/></svg> 重置示例</button>
+        <figure class="sig-figure">
+          <div class="sig-stage">
+            <svg class="sig-instrument" viewBox="0 0 760 548" aria-hidden="true" focusable="false">
+              <defs>
+                <pattern id="sig-grid" width="26" height="26" x="21" y="14" patternUnits="userSpaceOnUse"><path d="M26 0H0v26" fill="none" stroke="#373a32" stroke-width="1"/><circle cx="13" cy="13" r=".8" fill="#55594d"/></pattern>
+                <clipPath id="sig-scope"><circle cx="281" cy="274" r="213"/></clipPath>
+                <linearGradient id="sig-face" x2=".3" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#34362e"/><stop offset="1" stop-color="#22241e"/></linearGradient>
+                <linearGradient id="sig-knob" x2=".7" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#4b4d41"/><stop offset="1" stop-color="#2b2d25"/></linearGradient>
+                <g id="sig-screw"><circle r="8" fill="#1c1e18" stroke="#505348"/><path d="M-3 3l6-6" stroke="#797c6c" stroke-width="1.1"/></g>
+                <path id="sig-notch" d="M281 33v16"/>
+                <path id="sig-arc-tick" d="M615 206v10"/>
+                <clipPath id="sig-meter-mask"><rect class="sig-meter-fill" x="567" y="157" width="48.04" height="8"/></clipPath>
+              </defs>
+              <path d="M79 20H690l53 53v410l-46 46H67l-49-49V81Z" fill="#0d0e0c"/>
+              <path d="M75 12H690l53 53v411l-45 45H66l-48-48V69Z" fill="url(#sig-face)" stroke="#5c6052"/>
+              <path d="M80 23h605l47 47v401l-39 39H71l-42-42V74Z" fill="none" stroke="#171914"/>
+              <path d="M546 48v82l-11 11v255l11 11v74M534 478h148m-148 5h148m-148 5h148" fill="none" stroke="#686b5e" stroke-opacity=".48"/>
+              <use href="#sig-screw" x="57" y="61"/><use href="#sig-screw" x="706" y="91"/><use href="#sig-screw" x="57" y="474"/><use href="#sig-screw" x="706" y="448"/>
+              <circle cx="281" cy="274" r="245" fill="#191b16" stroke="#6a6e60"/>
+              <circle cx="281" cy="274" r="239" fill="none" stroke="#a8ab9a" stroke-opacity=".55" stroke-width="7" stroke-dasharray="1 5"/>
+              <g stroke="#c3c6b3" stroke-opacity=".9" stroke-width="1.6">
+                <use href="#sig-notch"/><use href="#sig-notch" transform="rotate(30 281 274)"/><use href="#sig-notch" transform="rotate(60 281 274)"/><use href="#sig-notch" transform="rotate(90 281 274)"/><use href="#sig-notch" transform="rotate(120 281 274)"/><use href="#sig-notch" transform="rotate(150 281 274)"/><use href="#sig-notch" transform="rotate(180 281 274)"/><use href="#sig-notch" transform="rotate(210 281 274)"/><use href="#sig-notch" transform="rotate(240 281 274)"/><use href="#sig-notch" transform="rotate(270 281 274)"/><use href="#sig-notch" transform="rotate(300 281 274)"/><use href="#sig-notch" transform="rotate(330 281 274)"/>
+              </g>
+              <circle cx="281" cy="274" r="226" fill="#282b22" stroke="#4b4f43"/>
+              <circle cx="281" cy="274" r="214" fill="#171a14" stroke="#777b68"/>
+              <g clip-path="url(#sig-scope)">
+                <path d="M66 60h430v428H66Z" fill="url(#sig-grid)"/>
+                <path d="M73 274h416M281 60v428" stroke="#747969" stroke-dasharray="2 4"/>
+                <path d="M74 170h414M74 378h414" fill="none" stroke="#535849"/>
+                <path d="M75 270v8m26-8v8m26-8v8m26-8v8m26-8v8m26-8v8m26-8v8m26-8v8m24-8v8m26-8v8m26-8v8m26-8v8m26-8v8m26-8v8m26-8v8m26-8v8m26-8v8" stroke="#868b74"/>
+                <path class="sig-echo" d="M74 274C100 273 110 265 127 282S151 282 168 260S180 233 195 248S222 343 240 324S265 221 281 222S307 304 326 314S351 274 371 240S404 267 420 290S453 281 464 273S480 276 488 274"/>
+                <path class="sig-wave" d="M74 274C91 275 100 265 112 269S134 288 149 291S168 277 183 251S204 248 217 275S230 329 243 329S259 292 270 268S281 220 292 219S309 254 319 277S333 315 345 308S357 283 371 256S392 248 405 266S418 288 431 288S451 277 465 273S481 274 488 274"/>
+                <circle cx="488" cy="274" r="4" class="sig-ink"/>
+                <path d="M82 153v17h16m366-17v17h16M82 395v-17h16m366 17v-17h16" fill="none" stroke="#777d6a"/>
+              </g>
+              <g class="sig-engraving" text-anchor="middle"><text x="281" y="111">01 / Signal response</text><text x="281" y="445">Amplitude × time</text></g>
+              <path d="M550 61h132l16 16v104H550Z" fill="#171a14" stroke="#515548"/>
+              <text class="sig-engraving" x="566" y="89">Gain</text>
+              <text class="sig-readout-live" x="566" y="144">42%</text>
+              <path d="M568 161h112" stroke="#393d32" stroke-width="5" stroke-dasharray="4 3"/>
+              <path class="sig-meter" d="M568 161h112" stroke-width="5" stroke-dasharray="4 3" clip-path="url(#sig-meter-mask)"/>
+              <path d="M553.48 367.52a87 87 0 1 1 123.04 0" fill="none" stroke="#626656"/>
+              <path class="sig-arc" d="M553.48 367.52a87 87 0 1 1 123.04 0" pathLength="100" stroke-dasharray="42 100"/>
+              <g fill="none" stroke="#b8bcaa" stroke-width="1.5">
+                <use href="#sig-arc-tick" transform="rotate(-135 615 306)"/><use href="#sig-arc-tick" transform="rotate(-108 615 306)"/><use href="#sig-arc-tick" transform="rotate(-81 615 306)"/><use href="#sig-arc-tick" transform="rotate(-54 615 306)"/><use href="#sig-arc-tick" transform="rotate(-27 615 306)"/><use href="#sig-arc-tick"/><use href="#sig-arc-tick" transform="rotate(27 615 306)"/><use href="#sig-arc-tick" transform="rotate(54 615 306)"/><use href="#sig-arc-tick" transform="rotate(81 615 306)"/><use href="#sig-arc-tick" transform="rotate(108 615 306)"/><use href="#sig-arc-tick" transform="rotate(135 615 306)"/>
+              </g>
+              <circle cx="615" cy="309" r="68" fill="#151712"/>
+              <g class="sig-rotor" transform="rotate(-21.6 615 306)">
+                <circle cx="615" cy="306" r="65" fill="#272a22" stroke="#747765"/>
+                <circle cx="615" cy="306" r="61" fill="none" stroke="#979b87" stroke-width="5" stroke-dasharray="1 4"/>
+                <circle cx="615" cy="306" r="54" fill="url(#sig-knob)" stroke="#181b14" stroke-width="2"/>
+                <circle cx="615" cy="306" r="43" fill="none" stroke="#6c705f" stroke-opacity=".55"/>
+                <path d="M615 258v18" class="sig-arc" stroke-linecap="round"/>
+              </g>
+              <g class="sig-engraving" text-anchor="middle"><text x="550" y="394">0</text><text x="680" y="394">100</text><text x="615" y="438">Rotary gain</text></g>
+            </svg>
+            <input class="sig-dial" type="range" min="0" max="100" step="1" value="42" aria-label="信号幅度" aria-valuetext="42%" aria-describedby="sig-hint" hidden>
           </div>
-          <div class="pattern-demo detail-preview" id="detail-preview" role="group"></div>
-          <p class="detail-note" id="detail-instruction" hidden></p>
-          <div id="detail-workbench"></div>
-        </section>
-        <section class="detail-section" id="detail-technique" aria-labelledby="detail-technique-title" hidden>
-          <h3 id="detail-technique-title">实现技法</h3>
-          <p id="detail-technique-text"></p>
-        </section>
-        <ul class="detail-tags" id="detail-tags" aria-label="标签" hidden></ul>
-        <p class="notes-source detail-source" id="detail-source" hidden></p>
+          <figcaption class="sig-deck">
+            <p class="sig-static">信号幅度 42% · 静态示意</p>
+            <p class="sig-hint" id="sig-hint" hidden>拖动旋钮，或用方向键、− / + 调节</p>
+            <div class="sig-controls" role="group" aria-label="步进调节信号幅度" hidden>
+              <button class="sig-step" type="button" data-sig-step="-5" aria-label="降低信号幅度 5 个百分点">−</button>
+              <span class="sig-value" aria-hidden="true">42%</span>
+              <button class="sig-step" type="button" data-sig-step="5" aria-label="提高信号幅度 5 个百分点">+</button>
+            </div>
+            <span class="sig-status" role="status"></span>
+          </figcaption>
+        </figure>
+        <p class="sig-foot"><span>SimpUI / 交互实验</span><span>矢量波形 · 旋转映射</span></p>
       </div>
-    </div>
-  </dialog>
+    </section>
+    <section class="scene aperture" id="scene-aperture" aria-labelledby="aperture-title">
+      <div class="wrap aperture-layout">
+        <header class="aperture-head">
+          <p class="marker aperture-marker">02 / 光阑</p>
+          <h2 class="aperture-title" id="aperture-title">看见<br>剖面</h2>
+          <p class="aperture-intro">同一件样本，两种读法。<span class="aperture-instruction" data-live>滚动拆层，拖动刻度尺。</span></p>
+          <dl class="aperture-index" data-live>
+            <div><dt>滚动相位</dt><dd id="aperture-phase">00</dd></div>
+            <div aria-hidden="true"><dt>开口宽度</dt><dd id="aperture-width">38%</dd></div>
+          </dl>
+        </header>
 
-  <template id="pattern-template">
-    <article class="pattern-card">
-      <h3 class="card-title">
-        <button class="pattern-open" type="button" aria-haspopup="dialog" aria-controls="pattern-detail">
-          <span class="pattern-names"><span class="pattern-name"></span><span class="pattern-original" lang="en" hidden></span></span>
-          <span class="card-expand" aria-hidden="true"><svg class="icon"><use href="#icon-expand"/></svg></span>
-        </button>
-      </h3>
-      <div class="pattern-demo" role="group"></div>
-      <p class="card-instruction" hidden></p>
-    </article>
-  </template>
+        <figure class="aperture-plate">
+          <div class="aperture-window">
+            <svg class="aperture-drawing" viewBox="0 0 680 530" role="img" aria-labelledby="aperture-specimen">
+              <title id="aperture-specimen">由三层矩形光栅组成的样本；视窗内显示内部刻线和切口</title>
+              <defs>
+                <pattern id="aperture-paper-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <path d="M 0 24 V 0 H 24" fill="none" stroke="#8f902c" stroke-opacity=".24"/>
+                </pattern>
+                <pattern id="aperture-film-lines" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
+                  <path d="M 0 0 V 9" stroke="currentColor" stroke-opacity=".55" stroke-width="2.5"/>
+                </pattern>
+                <pattern id="aperture-screen-lines" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+                  <path d="M 0 0 V 10" stroke="currentColor" stroke-opacity=".6" stroke-width="2"/>
+                </pattern>
+                <linearGradient id="aperture-glass" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+                  <stop stop-color="#fffef5" stop-opacity=".98"/>
+                  <stop offset=".51" stop-color="#e7e6d7" stop-opacity=".88"/>
+                  <stop offset=".52" stop-color="#c9ccbb" stop-opacity=".8"/>
+                  <stop offset="1" stop-color="#f8f8ed" stop-opacity=".94"/>
+                </linearGradient>
+                <g id="aperture-registration" fill="none" stroke="currentColor" stroke-width="1">
+                  <path d="M 38 50 H 71 M 54 35 V 66 M 608 50 H 641 M 624 35 V 66 M 38 480 H 71 M 54 464 V 496 M 608 480 H 641 M 624 464 V 496"/>
+                  <path d="M 107 38 H 573 M 107 492 H 573" stroke-dasharray="1 11" stroke-opacity=".7"/>
+                  <path d="M 540 446 H 610 M 540 440 V 451 M 575 440 V 451 M 610 440 V 451"/>
+                </g>
+                <g id="aperture-specimen-body">
+                  <path class="aperture-guides" d="M 77 242 V 293 M 397 115 V 166 M 604 291 V 342 M 283 417 V 468" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-dasharray="3 5"/>
+                  <g class="aperture-bottom">
+                    <path class="aperture-base-fill" d="M 77 244 L 397 116 604 292 283 419 Z" stroke="currentColor" stroke-width="1.25"/>
+                    <path class="aperture-edge" d="M 77 244 L 283 419 604 292 V 309 L 283 436 77 261 Z" stroke="currentColor" stroke-width="1.25"/>
+                    <path d="M 111 250 L 392 137 571 289 291 402 Z" fill="none" stroke="currentColor" stroke-opacity=".58"/>
+                    <path d="M 131 267 L 412 153 M 149 282 L 430 168 M 175 304 L 456 190 M 194 320 L 475 206 M 221 343 L 501 228 M 239 358 L 519 244 M 265 380 L 545 266" fill="none" stroke="currentColor" stroke-opacity=".48"/>
+                  </g>
+                  <g class="aperture-mid">
+                    <path class="aperture-mid-fill" d="M 77 244 L 397 116 604 292 283 419 Z" stroke="currentColor" stroke-width="1.25"/>
+                    <path d="M 96 247 L 394 128 585 289 287 408 Z" fill="url(#aperture-film-lines)"/>
+                    <path d="M 141 212 L 347 387 M 205 187 L 411 361 M 269 161 L 475 336 M 333 136 L 540 310" stroke="currentColor" stroke-opacity=".7" stroke-width="1.4" fill="none"/>
+                  </g>
+                  <g class="aperture-top">
+                    <path class="aperture-top-fill" d="M 77 244 L 397 116 604 292 283 419 Z" stroke="currentColor" stroke-width="1.25"/>
+                    <path class="aperture-etch" d="M 108 246 L 394 132 574 288 287 402 Z" stroke="currentColor" stroke-width="1.25"/>
+                    <path d="M 170 221 L 350 377 M 331 157 L 511 313 M 151 283 L 437 169 M 243 363 L 529 249" stroke="currentColor" stroke-opacity=".42" fill="none"/>
+                    <path d="M 158 221 L 183 216 M 501 319 L 526 309 M 324 152 L 339 163 M 341 371 L 355 383" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                  </g>
+                </g>
+              </defs>
+              <g class="aperture-face">
+                <rect width="680" height="530" fill="#f1efe3"/>
+                <use href="#aperture-registration"/>
+                <use href="#aperture-specimen-body"/>
+              </g>
+              <g class="aperture-cut">
+                <rect width="680" height="530" fill="#25271f"/>
+                <rect width="680" height="530" fill="url(#aperture-paper-grid)"/>
+                <use href="#aperture-registration"/>
+                <use href="#aperture-specimen-body"/>
+              </g>
+            </svg>
+            <span class="aperture-blade" aria-hidden="true"></span>
+            <span class="aperture-label" aria-hidden="true">A — A′</span>
+          </div>
+          <div class="aperture-rail" data-live>
+            <input class="aperture-slider" id="aperture-slider" type="range" min="0" max="100" value="38" aria-label="剖面视窗开口宽度" aria-valuetext="38%">
+          </div>
+          <figcaption class="aperture-caption"><span>样本 02 <b>/</b> 三层光栅</span><span data-live>滚动映射 <b>·</b> 矩形裁切</span></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="scene mechanism" id="scene-mechanism" aria-labelledby="mech-title">
+      <div class="mech-wrap">
+        <header class="mech-head">
+          <div><span class="marker">03 / 机构</span><h2 class="mech-heading" id="mech-title">让结构偏离原位</h2></div>
+          <p class="mech-instruction" id="mech-instruction">沿导轨拖动模块，或用 ← → 键移动</p>
+        </header>
+        <div class="mech-stage" role="group" aria-label="三段精密滑台">
+          <div class="mech-grid" aria-hidden="true"></div>
+          <div class="mech-object">
+            <div class="mech-rail" aria-hidden="true"></div>
+            <button class="mech-block" type="button" data-part="A" aria-describedby="mech-instruction" disabled><span>A / 01</span></button>
+            <button class="mech-block" type="button" data-part="B" aria-describedby="mech-instruction" disabled><span>B / 02</span></button>
+            <button class="mech-block" type="button" data-part="C" aria-describedby="mech-instruction" disabled><span>C / 03</span></button>
+          </div>
+        </div>
+        <div class="mech-console">
+          <p class="mech-readout">滑台位移　<b class="mech-status" role="status">基准位</b></p>
+          <div class="mech-controls">
+            <button class="mech-button" type="button" data-mech-spread>拉开</button>
+            <button class="mech-button" type="button" data-mech-turn>转向</button>
+            <button class="mech-button" type="button" data-mech-reset>复位</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="scene press-scene" id="scene-press" aria-labelledby="press-title">
+      <div class="press-wrap">
+        <header class="press-head">
+          <div class="press-index">04 / 字压 · PRESS</div>
+          <h2 id="press-title" class="scene-title">把信息，压成字</h2>
+        </header>
+        <div class="press-controls">
+          <p id="press-instruction" class="press-instruction">按住纸面拖动，或聚焦纸面后按方向键</p>
+          <button class="press-reset" type="button">复位字形</button>
+        </div>
+        <div class="press-sheet" role="group" aria-label="真空光速印张">
+          <div class="press-overline" aria-hidden="true"><span>定义常数 / c</span><span class="press-value">SI 精确值</span></div>
+          <div class="press-main" aria-hidden="true">
+            <div><div class="press-word">光</div><div class="press-number">299,792,458</div><div class="press-unit">米 / 秒</div></div>
+            <div class="press-side">在真空中</div>
+          </div>
+          <p class="press-description">真空中的光速精确定义为每秒 299,792,458 米。</p>
+          <div class="press-bottom" aria-hidden="true"><span>国际单位制</span><span class="press-fact-source">m·s⁻¹</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="scene spectrum-scene" id="scene-spectrum" aria-labelledby="spectrum-title">
+      <div class="spectrum-wrap">
+        <header class="spectrum-head">
+          <div><div class="spectrum-mark">05 / 光谱台</div><h2 class="spectrum-title" id="spectrum-title">校准观看方式</h2></div>
+          <div class="spectrum-side-note" aria-hidden="true">SURFACE / MOTION</div>
+        </header>
+        <div class="spectrum-console">
+          <div class="spectrum-stage" aria-hidden="true">
+            <span class="spectrum-index">05 / 材质试片</span><div class="spectrum-orbit"></div><div class="spectrum-signal"><span>石墨</span></div><span class="spectrum-axis">扫描线 / 静止</span>
+          </div>
+          <aside class="spectrum-rack" aria-label="观看与动效设置" data-live>
+            <div><div class="spectrum-rack-label">全页设置</div>
+              <div class="spectrum-control"><h3>表面</h3><div class="spectrum-options" role="group" aria-label="选择页面表面"><button class="spectrum-option" type="button" data-spectrum-value="paper" aria-pressed="false">纸面</button><button class="spectrum-option" type="button" data-spectrum-value="graphite" aria-pressed="true">石墨</button></div></div>
+              <div class="spectrum-control"><h3>动效</h3><div class="spectrum-options" role="group" aria-label="选择动效偏好"><button class="spectrum-option" type="button" data-motion-value="off" aria-pressed="false">静止</button><button class="spectrum-option" type="button" data-motion-value="on" aria-pressed="false">流动</button><button class="spectrum-option" type="button" data-motion-value="system" aria-pressed="true">系统</button></div></div>
+            </div>
+            <div class="spectrum-readout" aria-live="polite"><strong>石墨 · 系统</strong>设置即时作用于整页</div>
+          </aside>
+        </div>
+        <div class="spectrum-foot"><span>全局色板</span><span>动效偏好</span></div>
+      </div>
+    </section>
+    <section class="scene trace-scene" id="scene-trace" aria-labelledby="trace-title">
+      <div class="wrap">
+        <header class="trace-header"><span class="marker">06 / 回执 · TRACE</span></header>
+        <div class="trace-layout">
+          <div class="trace-copy">
+            <h2 id="trace-title">带走你的印记</h2>
+            <p>亲手操作过的装置会在回执上显影。不必集齐，亮起几道，就带走几道。</p>
+            <div class="trace-controls" data-live>
+              <button class="trace-button" type="button" data-trace-download>下载图版 · SVG</button>
+              <button class="trace-button" type="button" data-trace-copy>复制文字</button>
+            </div>
+            <p class="trace-feedback" data-trace-feedback role="status" data-live></p>
+          </div>
+          <figure class="trace-artifact">
+            <svg class="trace-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 376" role="img" aria-labelledby="trace-svg-title trace-svg-desc">
+              <title id="trace-svg-title">SimpUI 出站回执</title>
+              <desc id="trace-svg-desc">五道刻线对应五件装置，亮起的刻线表示已记录的印记。</desc>
+              <style>
+                .trace-stock { fill: #20211b; }
+                .trace-engrave { stroke: #606253; stroke-width: 1; fill: none; }
+                .trace-wave { stroke: #686c56; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+                .trace-stamp { fill: #878a78; }
+                [data-trace-marked] .trace-wave { stroke: #dcfa54; }
+                [data-trace-marked] .trace-stamp { fill: #dcfa54; }
+              </style>
+              <path class="trace-stock" d="M0 0H544L560 16V376H0V304a8 8 0 0 0 0-16Z"/>
+              <path class="trace-engrave" d="M545 0v15h15M18 28h14m-7-7v14M544 348h-14m7-7v14M32 91h496M32 231h496M32 276h496"/>
+              <path d="M17 296h526" fill="none" stroke="#777968" stroke-dasharray="2 5"/>
+              <g font-family="ui-monospace, Consolas, monospace">
+                <text x="42" y="62" fill="#f1f0e9" font-size="32" font-weight="700" letter-spacing="-1.5">SimpUI</text>
+                <text x="518" y="46" text-anchor="end" fill="#bfc1ad" font-size="16">06 / TRACE</text>
+                <text x="518" y="67" text-anchor="end" fill="#bfc1ad" font-size="15">LOCAL RECORD</text>
+                <path class="trace-engrave" d="M32 104v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7m12-7v7m12-7v7m12-7v7m12-7v15m12-15v7"/>
+                <path class="trace-engrave" d="M131 132v87m99-87v87m100-87v87m99-87v87" stroke-dasharray="2 4"/>
+                <g data-trace-channel="signal" data-trace-name="信号" transform="translate(32 0)">
+                  <path class="trace-wave" d="M12 178h8l5-14 5 28 7-45 8 58 8-47 7 29 5-16 6 7h15"/>
+                  <text class="trace-stamp" x="49" y="259" text-anchor="middle" font-size="20">01</text>
+                </g>
+                <g data-trace-channel="aperture" data-trace-name="光阑" transform="translate(131 0)">
+                  <path class="trace-wave" d="M12 200h22v-46h31v46h22m-75-46h11m52 0h12"/>
+                  <text class="trace-stamp" x="49" y="259" text-anchor="middle" font-size="20">02</text>
+                </g>
+                <g data-trace-channel="mechanism" data-trace-name="机构" transform="translate(230 0)">
+                  <path class="trace-wave" d="M12 190h20v-12h16v-12h17v-12h22M12 201h20v-12h16v-12h17v-12h22"/>
+                  <text class="trace-stamp" x="50" y="259" text-anchor="middle" font-size="20">03</text>
+                </g>
+                <g data-trace-channel="press" data-trace-name="字压" transform="translate(330 0)">
+                  <path class="trace-wave" d="M13 198h17l9-43h21l9 43h17M36 180h27M13 206h73"/>
+                  <text class="trace-stamp" x="49" y="259" text-anchor="middle" font-size="20">04</text>
+                </g>
+                <g data-trace-channel="spectrum" data-trace-name="光谱台" transform="translate(429 0)">
+                  <path class="trace-wave" d="M12 203h15V156h45v47h15m-51-9h27m-27-9h27m-27-9h27m-27-9h27"/>
+                  <text class="trace-stamp" x="50" y="259" text-anchor="middle" font-size="20">05</text>
+                </g>
+                <text x="32" y="342" fill="#bfc1ad" font-size="16">IMPRESSIONS / 已记录</text>
+                <text x="518" y="350" text-anchor="end" fill="#f1f0e9" font-size="48" data-trace-count>00</text>
+              </g>
+            </svg>
+            <figcaption data-trace-caption aria-live="polite">回执只记录亲手操作过的装置。</figcaption>
+          </figure>
+        </div>
+        <footer class="trace-footer">
+          <nav class="trace-route" aria-label="出站路径">
+            <a class="trace-return" href="#scene-signal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>返回首屏</a>
+            <div class="trace-sidepaths">
+              <a href="./library.html">旧技法库</a>
+              <a href="https://github.com/Timeree/simpui">开源项目<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+            </div>
+          </nav>
+        </footer>
+      </div>
+    </section>
+  </main>
+  <dialog class="scene-finder" id="scene-finder" aria-labelledby="finder-title">
+    <form class="finder-input" method="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.75"/><path d="m15 15 4.5 4.5"/></svg>
+      <label class="sr-only" id="finder-title" for="finder-query">找技法或章节</label>
+      <input type="search" id="finder-query" placeholder="找技法或章节" autocomplete="off" autofocus>
+      <button type="submit">关闭</button>
+    </form>
+    <ul class="finder-items">
+      <li data-keywords="拖动 触控 矢量 svg waveform 校准 signal"><a href="#scene-signal"><span>01</span>信号<span class="finder-terms">旋钮与径向绘图</span></a></li>
+      <li data-keywords="光学 蒙版 叠层 mask clip scroll aperture"><a href="#scene-aperture"><span>02</span>光阑<span class="finder-terms">滚动与裁切</span></a></li>
+      <li data-keywords="滑台 空间 复位 transform 3d mechanism"><a href="#scene-mechanism"><span>03</span>机构<span class="finder-terms">透视与分层拖动</span></a></li>
+      <li data-keywords="排版 排印 活字 字形 光速 text typography press"><a href="#scene-press"><span>04</span>字压<span class="finder-terms">字宽与倾斜</span></a></li>
+      <li data-keywords="渲染 设置 石墨 主题 暗色 明色 动画 theme motion spectrum"><a href="#scene-spectrum"><span>05</span>光谱台<span class="finder-terms">纸面与减弱动效</span></a></li>
+      <li data-keywords="出站 下载 保存 反馈 footer trace"><a href="#scene-trace"><span>06</span>回执<span class="finder-terms">本地记录与导出</span></a></li>
+      <li data-keywords="组件 样式 归档 CSS library"><a href="./library.html"><span>↗</span>技法库<span class="finder-terms">样式与组件</span></a></li>
+    </ul>
+    <p class="finder-empty" role="status" hidden>没有匹配的章节或技法</p>
+    <div class="finder-foot"><span>回车前往第一项</span><span>Esc 关闭</span></div>
+  </dialog>
 </body>
 </html>

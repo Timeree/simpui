@@ -1,0 +1,101 @@
+.press-scene {
+  --press-ink: #20211b;
+  --press-muted: #55564b;
+  background: #e8e7dd;
+  color: var(--press-ink);
+}
+
+.press-wrap {
+  width: min(calc(100% - 2 * var(--gutter, 20px)), 1056px);
+  margin-inline: auto;
+  padding-block: clamp(40px, 6vw, 88px) clamp(56px, 7vw, 104px);
+  display: grid;
+  grid-template-areas: "heading" "controls" "sheet";
+}
+
+.press-head { grid-area: heading; margin-bottom: clamp(16px, 2.4vw, 32px); }
+.press-head h2 { margin: 8px 0 0; font-size: clamp(32px, 4.4vw, 56px); line-height: 1.08; letter-spacing: -.025em; }
+.press-index, .press-overline, .press-bottom { font: 12px/1.4 var(--mono, monospace); color: var(--press-muted); }
+.press-note { display: none; }
+
+.press-controls {
+  grid-area: controls;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.press-scene:not(.press-ready) .press-controls { display: none; }
+.press-instruction { margin: 0; font-size: 13px; line-height: 1.45; color: var(--press-muted); }
+.press-reset { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.press-reset:hover { background: #deded1; }
+.press-reset:focus-visible { outline: 2px solid var(--press-ink); outline-offset: -2px; }
+
+.press-sheet {
+  grid-area: sheet;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(12px, 2vw, 28px);
+  min-height: 400px;
+  padding: clamp(18px, 3.4vw, 44px);
+  background: #f4f3eb;
+  color-scheme: light;
+  container-type: inline-size;
+}
+.press-ready .press-sheet { cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; }
+.press-sheet:focus-visible { outline: 2px solid var(--press-ink); outline-offset: -5px; }
+.press-overline, .press-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.press-bottom { padding-top: 12px; border-top: 1px solid rgb(32 33 27 / .26); }
+.press-fact-source { text-align: right; }
+
+.press-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+}
+.press-main > :first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 37fr) minmax(0, 63fr);
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  column-gap: 4cqi;
+}
+.press-word {
+  grid-row: 1 / 3;
+  justify-self: center;
+  font-size: clamp(116px, 25cqi, 248px);
+  font-weight: 850;
+  line-height: 1.18;
+  transform: scaleX(var(--press-width, 1)) rotate(var(--press-tilt, 0deg));
+}
+.press-number {
+  justify-self: start;
+  align-self: end;
+  font: 750 clamp(24px, 7.8cqi, 80px)/1.15 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.06em;
+  white-space: nowrap;
+  transform-origin: left center;
+  transform: translateY(var(--press-baseline, 0)) scaleX(var(--press-width, 1));
+}
+.press-unit { align-self: start; justify-self: start; margin-top: 16px; font-size: clamp(13px, 2cqi, 20px); }
+.press-side { writing-mode: vertical-rl; padding-right: 8px; border-right: 1px solid currentColor; font-size: 13px; letter-spacing: .18em; }
+.press-word, .press-number { transition: transform .18s var(--ease, ease-out); }
+.press-sheet[data-press-drag] .press-word, .press-sheet[data-press-drag] .press-number { transition: none; }
+.press-value { padding: 3px 6px; margin: -3px -6px; }
+.press-scene[data-active="true"] .press-value { background: var(--signal, #dcfa54); color: var(--press-ink); }
+.press-description { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 680px) {
+  .press-sheet { min-height: 360px; }
+  .press-main > :first-child { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
+  .press-word { grid-row: auto; font-size: clamp(116px, 48cqi, 218px); line-height: 1.12; }
+  .press-number { margin-top: 16px; font-size: min(12cqi, 68px); }
+  .press-unit { margin-top: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) .press-word, :root:not([data-motion="on"]) .press-number { transition: none; }
+}
