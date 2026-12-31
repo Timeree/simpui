@@ -245,7 +245,7 @@ body.drawer-open { overflow: hidden; }
 }
 .detail-drawer[open] { animation: drawer-enter 220ms var(--ease) both; }
 .detail-drawer::backdrop { background: var(--scrim); }
-@keyframes drawer-enter { from { opacity: .65; transform: translateX(24px); } }
+@keyframes drawer-enter { from { transform: translateX(24px); } }
 .drawer-scroll { block-size: 100%; overflow: auto; overscroll-behavior: contain; }
 .drawer-header { position: sticky; inset-block-start: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-block-size: 64px; padding: max(8px, env(safe-area-inset-top)) 24px 8px; background: var(--surface); color: var(--muted); font-size: 13px; }
 .drawer-content { padding: 12px 24px max(28px, env(safe-area-inset-bottom)); }
