@@ -1,0 +1,76 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  package:
+    name: Validate and package the atlas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out site
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate atlas source
+        run: npm run validate
+      - name: Stage public files
+        run: |
+          site="$RUNNER_TEMP/simpui-pages"
+          mkdir -p "$site"
+          tar --exclude='.[^/]*' --exclude='scratch' -cf - \
+            index.html styles.css app.js catalog.js style-lab.js style-lab.css \
+            views.js views.css favicon.svg manifest.webmanifest \
+            styles assets | tar -xf - -C "$site"
+      - name: Check staged site
+        working-directory: ${{ runner.temp }}/simpui-pages
+        run: |
+          for file in index.html styles.css app.js catalog.js style-lab.js style-lab.css \
+            views.js views.css favicon.svg manifest.webmanifest assets/brand-mark.svg \
+            styles/{platform,systems,visual,foundations}.{js,css}; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Missing or empty public file: $file"
+              exit 1
+            fi
+          done
+          if [[ -n "$(find . -type l -print -quit)" ]]; then
+            echo '::error::The Pages artifact must not contain symlinks.'
+            exit 1
+          fi
+      - name: Upload static site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/simpui-pages
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

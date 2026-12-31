@@ -1,0 +1,18 @@
+{
+  "name": "SimpUI — UI Effects Library",
+  "short_name": "SimpUI",
+  "description": "A library of interactive UI patterns, effects, and motion demos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#181a21",
+  "background_color": "#181a21",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

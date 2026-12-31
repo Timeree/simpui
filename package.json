@@ -1,0 +1,16 @@
+{
+  "name": "simpui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An interactive, style-first atlas of UI design systems, patterns, and techniques.",
+  "homepage": "https://timeree.github.io/simpui/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Timeree/simpui.git"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8000 --bind 127.0.0.1",
+    "validate": "node scripts/validate.mjs"
+  }
+}

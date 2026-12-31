@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="brand-title">
+  <title id="brand-title">SimpUI</title>
+  <rect width="64" height="64" rx="16" fill="#181a21"/>
+  <path d="M26 15h22a6 6 0 0 1 6 6v11q0 5-5 6v-5a11 11 0 0 0-11-11H20v-1a6 6 0 0 1 6-6Z" fill="#afc6f8"/>
+  <rect x="10" y="27" width="34" height="22" rx="6" fill="#f7f7f2"/>
+</svg>
