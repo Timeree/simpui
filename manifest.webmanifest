@@ -1,7 +1,7 @@
 {
-  "name": "SimpUI — UI Effects Library",
+  "name": "SimpUI · 互动组件库",
   "short_name": "SimpUI",
-  "description": "A library of interactive UI patterns, effects, and motion demos.",
+  "description": "直接试玩组件和应用视图，查看实现并复用示例。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

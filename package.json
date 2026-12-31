@@ -1,9 +1,9 @@
 {
   "name": "simpui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "An interactive, style-first atlas of UI design systems, patterns, and techniques.",
+  "description": "A hands-on UI component library with live previews and reusable examples.",
   "homepage": "https://timeree.github.io/simpui/",
   "repository": {
     "type": "git",

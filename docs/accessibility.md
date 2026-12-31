@@ -1,13 +1,12 @@
-# Accessibility checklist
+# 无障碍检查清单
 
-Use this checklist when changing the catalog or adding a live demo.
+修改组件目录、详情抽屉或互动示例时，检查以下行为：
 
-- [ ] **Keyboard:** Provide a skip link to the main catalog. Check that Tab and Shift+Tab follow the reading order. Use native buttons for actions (Enter or Space) and links for navigation (Enter). Keep focus on the active control when search, filter, or sort updates the results.
-- [ ] **Focus:** Keep a clear `:focus-visible` indicator in both themes. Make sure sticky controls and clipped card edges don't hide it.
-- [ ] **Detail drawer:** If modal, name it from its heading, move focus inside on open, keep Tab inside, and make the background inert. Support Escape and a visible Close button. Return focus to the opener, or to a catalog control if the opener is gone. Don't trap focus in a non-modal drawer.
-- [ ] **Reduced motion:** Honor `prefers-reduced-motion` in CSS and JavaScript. Replace parallax, loops, and sliding transitions with static states that still convey feedback. Make looping previews user-started and pausable; avoid flashing.
-- [ ] **Contrast:** In light and dark themes, check the lowest contrast over gradients and translucent surfaces: at least 4.5:1 for normal text and 3:1 for large text and essential control and state indicators. Don't use color alone to convey state.
-- [ ] **Semantics:** Use landmarks and logical headings. Label search, filters, sort, and icon-only controls. Expose pressed or expanded states as appropriate. Announce result counts, empty states, and demo confirmations with a polite status region without moving focus.
-- [ ] **Live demos:** Separate the details button from the demo controls. Make hover-only content reachable with keyboard and touch; offer buttons as an alternative to drag or swipe. Hide decorative layers from assistive technology and provide text values for meaningful charts or progress.
+- [ ] **键盘与焦点**：保留「跳到主要内容」链接；`Tab` / `Shift+Tab` 按阅读顺序移动。用原生链接导航、原生按钮执行操作。搜索、筛选或排序更新结果时，焦点留在操作的控件上。两种主题均有清楚的 `:focus-visible`，不被粘性栏或卡片边缘遮挡。
+- [ ] **详情抽屉**：用标题为模态对话框命名。打开时焦点移入，`Tab` 不进入背景，背景不可操作；支持 `Esc` 和可见的关闭按钮。关闭后焦点回到触发按钮；直接访问详情链接或触发按钮已移除时，回到当前页的搜索框或标题。重置预览不应移动焦点或改动卡片状态。
+- [ ] **互动示例**：标题按钮与试玩控件分离。悬停内容可通过键盘或触摸访问；为拖动、滑动提供按钮等替代方式。装饰层不被读屏朗读，图表和进度提供有意义的文本值。
+- [ ] **语义与反馈**：使用地标与有层次的标题。为搜索、筛选、排序及纯图标控件命名，按需提供 `aria-pressed`、`aria-expanded` 等状态。用 `role="status"` 等方式播报结果数、空状态和操作结果，不挪动焦点。
+- [ ] **减少动态效果**：CSS 和 JavaScript 均响应 `prefers-reduced-motion`。用静态状态替代非必要的视差、循环和位移动效，保留反馈；循环预览应由用户启动且可暂停，避免闪烁。
+- [ ] **对比度**：在浅色、深色和风格示例中按最不利背景检查。普通文字至少 4.5:1；大号文字与识别控件或状态所必需的图形至少 3:1。不要只用颜色传达状态。
 
-**Quick check:** Without a mouse, search, filter, use a demo, then open and dismiss its details. Check where focus returns. Repeat in both themes and with reduced motion enabled. Spot-check control labels and announcements with a screen reader.
+**快速复测：** 只用键盘搜索、筛选并试玩卡片，再打开详情、重置、关闭，检查焦点是否返回。用分享链接直接进入详情再测一次。在 360px 视口、两种主题及「减少动态效果」开启时复测，并用读屏抽查控件标签和状态播报。

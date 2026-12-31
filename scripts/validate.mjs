@@ -6,7 +6,8 @@ import { createContext, Script } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
 const directory = fileURLToPath(root);
-const expectedCoreCount = 49;
+const coreMinimum = 49;
+const componentMinimum = 8;
 const viewMinimum = 8;
 const packMinimum = 8;
 const packs = { platform: 'styles/platform', system: 'styles/systems', visual: 'styles/visual' };
@@ -202,7 +203,7 @@ function checkPage() {
     || existsSync(pathFor(`${base}.js`)) || existsSync(pathFor(`${base}.css`));
   const hasViews = supplement(views);
   const hasFoundations = supplement(foundations);
-  const bases = [...Object.values(packs), ...(hasViews ? [views] : []), ...(hasFoundations ? [foundations] : [])];
+  const bases = ['components', 'workbench', ...Object.values(packs), ...(hasViews ? [views] : []), ...(hasFoundations ? [foundations] : [])];
   const requiredScripts = ['catalog.js', 'style-lab.js', 'app.js', ...bases.map((base) => `${base}.js`)];
   const requiredStyles = ['styles.css', 'style-lab.css', ...bases.map((base) => `${base}.css`)];
   for (const file of requiredScripts) {
@@ -226,6 +227,8 @@ function checkPage() {
   if (hasFoundations) before(`${foundations}.js`, 'style-lab.js');
   if (hasViews) before(`${views}.js`, 'app.js');
   before('catalog.js', 'app.js');
+  before('components.js', 'app.js');
+  before('workbench.js', 'app.js');
   before('style-lab.js', 'app.js');
 
   for (const file of new Set([...requiredStyles, ...links])) {
@@ -285,10 +288,11 @@ function uniqueId(id, at, ids) {
 
 const entryIds = new Map();
 
-function checkCatalog(file, global, isView = false) {
+function checkCatalog(file, global, kind = 'core') {
   if (!evaluate(file)) return 0;
   const seen = new Set();
-  const count = records(context[global], `${file} (${global})`, isView ? viewMinimum : 1, (row, at) => {
+  const minimum = { view: viewMinimum, component: componentMinimum, core: coreMinimum }[kind];
+  const count = records(context[global], `${file} (${global})`, minimum, (row, at) => {
     uniqueId(row.id, `${at}.id`, entryIds);
     fields(row, 'name nameZh category description descriptionZh technique techniqueZh difficulty', at);
     searchFields(row, at, true);
@@ -296,9 +300,14 @@ function checkCatalog(file, global, isView = false) {
       report(`${at}.difficulty`, 'expected beginner, intermediate, or advanced');
     }
     if (!object(row.demo)) report(`${at}.demo`, 'expected a demo object');
-    if (isView) {
-      if (typeof row.id === 'string' && !row.id.startsWith('view-')) report(`${at}.id`, 'expected the view- prefix');
-      if (row.category !== 'Views' || row.categoryZh !== '应用视图') report(at, 'expected categories Views / 应用视图');
+    if (kind !== 'core') {
+      if (typeof row.id === 'string' && !row.id.startsWith(`${kind}-`)) report(`${at}.id`, `expected the ${kind}- prefix`);
+      if (kind === 'view' && (row.category !== 'Views' || row.categoryZh !== '应用视图')) report(at, 'expected categories Views / 应用视图');
+      if (kind === 'component') {
+        if (!categories.includes(row.category)) report(`${at}.category`, `unknown category ${JSON.stringify(row.category)}`);
+        fields(row, 'interactionZh', at);
+        if (typeof row.source !== 'function') report(`${at}.source`, 'expected a standalone source exporter');
+      }
       if (row.demo?.type !== 'custom') report(`${at}.demo.type`, 'expected custom');
       if (typeof row.mount !== 'function') report(`${at}.mount`, 'expected a mount function');
     } else {
@@ -312,8 +321,7 @@ function checkCatalog(file, global, isView = false) {
       if ('featured' in row && typeof row.featured !== 'boolean') report(`${at}.featured`, 'expected a boolean');
     }
   });
-  if (!isView && Array.isArray(context[global])) {
-    if (count !== expectedCoreCount) report(file, `expected exactly ${expectedCoreCount} core entries, found ${count}`);
+  if (kind === 'core' && Array.isArray(context[global])) {
     const missing = categories.filter((category) => !seen.has(category));
     if (missing.length) report(file, `missing categories: ${missing.join(', ')}`);
   }
@@ -448,7 +456,11 @@ function checkLab(styleIds, foundationCount) {
 const { hasViews, hasFoundations } = checkPage();
 checkJavaScriptSyntax();
 const coreCount = checkCatalog('catalog.js', 'SIMPUI_CATALOG');
-const viewCount = hasViews ? checkCatalog(`${views}.js`, 'SIMPUI_VIEW_CATALOG', true) : 0;
+const componentCount = checkCatalog('components.js', 'SIMPUI_COMPONENT_CATALOG', 'component');
+const viewCount = hasViews ? checkCatalog(`${views}.js`, 'SIMPUI_VIEW_CATALOG', 'view') : 0;
+if (evaluate('workbench.js') && typeof context.SIMPUI_WORKBENCH?.mount !== 'function') {
+  report('workbench.js', 'expected window.SIMPUI_WORKBENCH.mount');
+}
 const { count: styleCount, ready, styleIds } = loadPacks();
 const foundation = hasFoundations ? loadFoundations() : { count: 0, ready: true };
 const atlasCount = ready && foundation.ready ? checkLab(styleIds, foundation.count) : 0;
@@ -457,5 +469,5 @@ if (issues.size) {
   console.error(`SimpUI validation failed (${issues.size}):\n${[...issues].map((issue) => `- ${issue}`).join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`SimpUI validation passed: ${styleCount} styles, ${atlasCount} style samples, ${coreCount} techniques, ${viewCount} app views, ${foundation.count} foundations.`);
+  console.log(`SimpUI validation passed: ${coreCount + componentCount + viewCount} library entries (${coreCount} techniques, ${componentCount} reusable components, ${viewCount} app views), ${styleCount} styles, ${atlasCount} style samples, ${foundation.count} foundations.`);
 }
