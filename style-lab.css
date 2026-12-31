@@ -183,7 +183,7 @@
 
 .sl-compare { display: grid; gap: 18px; }
 .sl-compare-settings { display: flex; justify-content: flex-start; }
-.sl-compare-status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sl-compare-status, .sl-status-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sl-compare-lanes { display: grid; gap: clamp(12px, 3vw, 24px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); align-items: start; }
 .sl-compare-lane { display: grid; gap: 10px; min-inline-size: 0; }
 .sl-compare-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
@@ -202,7 +202,7 @@
   .style-lab[data-mode="portrait"] .sl-nav-item { font-size: 9px; }
   .style-lab[data-variant="rail"] .sl-nav-view { align-items: flex-start; }
   .style-lab[data-variant="rail"] .sl-mini-meter { display: none; }
-  .style-lab .sl-surface--panel .sl-surface-item .sl-selected-mark { display: none; }
+  .style-lab .sl-surface--panel .sl-surface-labels { min-inline-size: 0; }
 }
 
 .style-lab[data-reduced="true"] *, [data-motion="reduced"] .style-lab * { animation-duration: .001ms !important; transition-duration: .001ms !important; }

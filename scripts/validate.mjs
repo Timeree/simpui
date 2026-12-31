@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createContext, Script } from 'node:vm';
@@ -8,8 +8,10 @@ const root = new URL('../', import.meta.url);
 const directory = fileURLToPath(root);
 const coreMinimum = 49;
 const componentMinimum = 8;
-const viewMinimum = 8;
+const viewMinimum = 9;
 const packMinimum = 8;
+const styleMinimum = 31;
+const foundationMinimum = 4;
 const packs = { platform: 'styles/platform', system: 'styles/systems', visual: 'styles/visual' };
 const views = 'views';
 const foundations = 'styles/foundations';
@@ -35,6 +37,8 @@ const requiredStaticFiles = [
 ];
 const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const color = /^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|[a-z]+|(?:rgba?|hsla?|hwb|(?:ok)?(?:lab|lch)|color(?:-mix)?|light-dark|var|env|device-cmyk|contrast-color)\(.+\))$/is;
+const htmlTags = /<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/script\s*>|<(link|img|audio|video|source|use)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
+const cssAssets = /\burl\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]*))\s*\)|@import\s+(?:"([^"]*)"|'([^']*)')/gi;
 
 const issues = new Set();
 const files = new Map();
@@ -50,6 +54,8 @@ const report = (at, message) => issues.add(`${at}: ${message}`);
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const embedded = (value) => /^(?:#|data:)/i.test(value.trim());
+const cssReferences = (source) => Array.from(stripCssComments(source).matchAll(cssAssets), ([, a, b, c, d, e]) => a ?? b ?? c ?? d ?? e);
 
 function requireFile(file, owner = file) {
   if (files.has(file)) return files.get(file);
@@ -108,7 +114,7 @@ function evaluate(file) {
 
 function asset(owner, value) {
   const ref = value.trim();
-  if (/^(?:#|data:)/i.test(ref)) return null;
+  if (embedded(ref)) return null;
   if (!ref || /^(?:\/|[a-z][a-z\d+.-]*:)|\\/i.test(ref)) {
     report(owner, `expected a relative asset URL, got ${JSON.stringify(value)}`);
     return null;
@@ -162,6 +168,10 @@ function attributes(source) {
   ));
 }
 
+function isClassicScript(data) {
+  return ['', 'text/javascript', 'application/javascript'].includes((data.type ?? '').trim().toLowerCase());
+}
+
 function checkPage() {
   for (const file of requiredStaticFiles) requireFile(file);
   const source = read('index.html');
@@ -169,20 +179,18 @@ function checkPage() {
   const loads = new Map();
   if (source !== null) {
     const html = source.replace(/<!--[\s\S]*?-->/g, '');
-    const tags = /<script\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/script\s*>|<(link|img|audio|video|source|use)\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
-    for (const match of html.matchAll(tags)) {
+    for (const match of html.matchAll(htmlTags)) {
       const [, script, code, name, attrs] = match;
       const data = attributes(script ?? attrs);
       if (script !== undefined) {
-        const type = (data.type ?? '').trim().toLowerCase();
-        const classic = !type || ['text/javascript', 'application/javascript'].includes(type);
+        const classic = isClassicScript(data);
         if (data.src === undefined) {
           if (classic) compile(`index.html inline script at line ${html.slice(0, match.index).split('\n').length}`, code);
         } else {
           const file = asset('index.html', data.src);
           if (!file) continue;
           if (loads.has(file)) report('index.html', `loads ${file} more than once`);
-          loads.set(file, { position: match.index, deferred: 'defer' in data, ordered: classic && !('async' in data) });
+          loads.set(file, { position: match.index, deferred: 'defer' in data, ordered: classic && !('async' in data) && !('nomodule' in data) });
           if (classic) compile(file);
         }
       } else if (name.toLowerCase() === 'link') {
@@ -199,18 +207,14 @@ function checkPage() {
     }
   }
 
-  const supplement = (base) => loads.has(`${base}.js`) || links.has(`${base}.css`)
-    || existsSync(pathFor(`${base}.js`)) || existsSync(pathFor(`${base}.css`));
-  const hasViews = supplement(views);
-  const hasFoundations = supplement(foundations);
-  const bases = ['components', 'workbench', ...Object.values(packs), ...(hasViews ? [views] : []), ...(hasFoundations ? [foundations] : [])];
+  const bases = ['components', 'workbench', views, foundations, ...Object.values(packs)];
   const requiredScripts = ['catalog.js', 'style-lab.js', 'app.js', ...bases.map((base) => `${base}.js`)];
   const requiredStyles = ['styles.css', 'style-lab.css', ...bases.map((base) => `${base}.css`)];
   for (const file of requiredScripts) {
     compile(file);
     if (source === null) continue;
     if (!loads.has(file)) report('index.html', `does not load ${file}`);
-    else if (!loads.get(file).ordered) report('index.html', `${file} must be a non-async classic script`);
+    else if (!loads.get(file).ordered) report('index.html', `${file} must be a classic script without async or nomodule`);
   }
   for (const file of requiredStyles) {
     requireFile(file);
@@ -223,19 +227,12 @@ function checkPage() {
       report('index.html', `${dependency} must run before ${consumer}; check order and defer`);
     }
   }
-  for (const base of Object.values(packs)) before(`${base}.js`, 'style-lab.js');
-  if (hasFoundations) before(`${foundations}.js`, 'style-lab.js');
-  if (hasViews) before(`${views}.js`, 'app.js');
-  before('catalog.js', 'app.js');
-  before('components.js', 'app.js');
-  before('workbench.js', 'app.js');
-  before('style-lab.js', 'app.js');
+  for (const base of [...Object.values(packs), foundations]) before(`${base}.js`, 'style-lab.js');
+  before('style-lab.js', 'workbench.js');
+  for (const file of ['catalog.js', 'components.js', `${views}.js`, 'style-lab.js', 'workbench.js']) before(file, 'app.js');
 
   for (const file of new Set([...requiredStyles, ...links])) {
-    const css = stripCssComments(read(file) ?? '');
-    for (const [, a, b, c, d, e] of css.matchAll(/\burl\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]*))\s*\)|@import\s+(?:"([^"]*)"|'([^']*)')/gi)) {
-      asset(file, a ?? b ?? c ?? d ?? e);
-    }
+    for (const ref of cssReferences(read(file) ?? '')) asset(file, ref);
   }
   const manifest = read('manifest.webmanifest');
   if (manifest !== null) {
@@ -248,7 +245,6 @@ function checkPage() {
       }
     } catch (error) { report('manifest.webmanifest', error.message); }
   }
-  return { hasViews, hasFoundations };
 }
 
 function fields(row, keys, at) {
@@ -274,7 +270,7 @@ function records(rows, file, minimum, check) {
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index];
     const at = `${file}[${index}]${text(row?.id ?? row?.key) ? ` (${row.id ?? row.key})` : ''}`;
-    if (object(row)) check(row, at);
+    if (object(row)) check(row, at, index);
     else report(at, 'expected an object');
   }
   return rows.length;
@@ -288,11 +284,46 @@ function uniqueId(id, at, ids) {
 
 const entryIds = new Map();
 
+function checkComponentSource(index, at) {
+  const file = `${at}.source`;
+  let html;
+  try {
+    const exporter = new Script(`window.SIMPUI_COMPONENT_CATALOG[${index}].source()`, { filename: file });
+    html = exporter.runInContext(context, { timeout: 1000 });
+  } catch (error) {
+    jsError(file, error);
+    return;
+  }
+  if (!text(html) || !/^\s*<!doctype\s+html\s*>/i.test(html) || !/<html\b/i.test(html) || !/<body\b/i.test(html)) {
+    report(file, 'expected a standalone HTML document');
+    return;
+  }
+
+  const source = html.replace(/<!--[\s\S]*?-->/g, '');
+  const standalone = (ref) => {
+    if (!embedded(ref)) report(file, `standalone example references an external asset: ${JSON.stringify(ref)}`);
+  };
+  let inline = 0;
+  for (const [, script, code, , attrs] of source.matchAll(htmlTags)) {
+    const data = attributes(script ?? attrs);
+    for (const key of ['src', 'poster', 'href', 'xlink:href']) {
+      if (data[key] !== undefined) standalone(data[key]);
+    }
+    if (script !== undefined && data.src === undefined && isClassicScript(data) && text(code)) {
+      compile(`${file} inline script ${++inline}`, code);
+    }
+  }
+  for (const [, css] of source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
+    for (const ref of cssReferences(css)) standalone(ref);
+  }
+  if (!inline) report(file, 'standalone example must include inline JavaScript');
+}
+
 function checkCatalog(file, global, kind = 'core') {
   if (!evaluate(file)) return 0;
   const seen = new Set();
   const minimum = { view: viewMinimum, component: componentMinimum, core: coreMinimum }[kind];
-  const count = records(context[global], `${file} (${global})`, minimum, (row, at) => {
+  const count = records(context[global], `${file} (${global})`, minimum, (row, at, index) => {
     uniqueId(row.id, `${at}.id`, entryIds);
     fields(row, 'name nameZh category description descriptionZh technique techniqueZh difficulty', at);
     searchFields(row, at, true);
@@ -307,6 +338,7 @@ function checkCatalog(file, global, kind = 'core') {
         if (!categories.includes(row.category)) report(`${at}.category`, `unknown category ${JSON.stringify(row.category)}`);
         fields(row, 'interactionZh', at);
         if (typeof row.source !== 'function') report(`${at}.source`, 'expected a standalone source exporter');
+        else checkComponentSource(index, at);
       }
       if (row.demo?.type !== 'custom') report(`${at}.demo.type`, 'expected custom');
       if (typeof row.mount !== 'function') report(`${at}.mount`, 'expected a mount function');
@@ -405,6 +437,7 @@ function loadPacks() {
     ready = ready && issues.size === start;
     checkTokens(`${base}.css`, added.filter((row) => typeof row?.id === 'string' && kebab.test(row.id)).map((row) => row.id));
   }
+  if (styleIds.size < styleMinimum) report('SIMPUI_STYLE_PACKS', `expected at least ${styleMinimum} style systems, found ${styleIds.size}`);
   return { count: styleIds.size, ready, styleIds };
 }
 
@@ -413,7 +446,7 @@ function loadFoundations() {
   if (!evaluate(file)) return { count: 0, ready: false };
   const start = issues.size;
   const keys = new Map([...Object.keys(variants), 'tokens'].map((key) => [key, 'reserved atlas family']));
-  const count = records(context.SIMPUI_FOUNDATION_SAMPLES, `${file} (SIMPUI_FOUNDATION_SAMPLES)`, 1, (row, at) => {
+  const count = records(context.SIMPUI_FOUNDATION_SAMPLES, `${file} (SIMPUI_FOUNDATION_SAMPLES)`, foundationMinimum, (row, at) => {
     uniqueId(row.key, `${at}.key`, keys);
     fields(row, 'name nameZh descriptionZh techniqueZh', at);
     searchFields(row, at, true);
@@ -422,14 +455,16 @@ function loadFoundations() {
   return { count, ready: issues.size === start };
 }
 
-function checkLab(styleIds, foundationCount) {
+function checkLab(styleIds) {
   const file = 'style-lab.js';
   if (!evaluate(file)) return 0;
   const lab = context.SIMPUI_STYLE_LAB;
   if (!object(lab)) { report(file, 'expected window.SIMPUI_STYLE_LAB'); return 0; }
-  const perStyle = Object.keys(variants).length + 1 + foundationCount;
-  const counts = new Map([...styleIds.keys()].map((id) => [id, 0]));
-  for (const key of ['mountPreview', 'mountComparison']) {
+  const keys = [...Object.keys(variants), 'tokens', ...Array.from(context.SIMPUI_FOUNDATION_SAMPLES, ({ key }) => key)];
+  const missing = new Map(Array.from(context.SIMPUI_STYLE_PACKS, ({ id, patterns }) => [
+    id, new Map(keys.map((key) => [key, Object.hasOwn(variants, key) ? patterns[key].variant : key])),
+  ]));
+  for (const key of ['mountPreview', 'mountComparison', 'exportTokens']) {
     if (typeof lab[key] !== 'function') report(`${file}.${key}`, 'expected a function');
   }
   const groupIds = new Set(Object.keys(packs));
@@ -440,34 +475,40 @@ function checkLab(styleIds, foundationCount) {
   if (!Array.isArray(lab.styles) || lab.styles.length !== styleIds.size
     || new Set(Array.from(lab.styles, (row) => row?.id)).size !== styleIds.size
     || Array.from(lab.styles).some((row) => !styleIds.has(row?.id))) report(`${file}.styles`, 'must expose all registered styles');
-  const count = records(lab.entries, `${file}.entries`, styleIds.size * perStyle, (row, at) => {
+  const count = records(lab.entries, `${file}.entries`, styleIds.size * keys.length, (row, at) => {
     uniqueId(row.id, `${at}.id`, entryIds);
     fields(row, 'name nameZh category categoryZh description descriptionZh technique techniqueZh', at);
     searchFields(row, at, true);
-    if (!counts.has(row.styleId)) report(`${at}.styleId`, 'unknown style');
-    else counts.set(row.styleId, counts.get(row.styleId) + 1);
-    if (row.demo?.type !== 'style-lab' || !text(row.demo.variant)) report(`${at}.demo`, 'expected style-lab with a variant');
+    const style = missing.get(row.styleId);
+    const variant = style?.get(row.patternKey);
+    if (!style) report(`${at}.styleId`, 'unknown style');
+    else if (!variant || row.id !== `${row.styleId}-${row.patternKey}`) report(at, 'expected an ID matching a registered style and sample family');
+    else {
+      if (row.demo?.type !== 'style-lab' || row.demo.variant !== variant) report(`${at}.demo`, `expected style-lab with variant ${variant}`);
+      style.delete(row.patternKey);
+    }
     if (typeof row.mount !== 'function') report(`${at}.mount`, 'expected a mount function');
   });
-  for (const [id, total] of counts) if (total !== perStyle) report(file, `${id}: expected ${perStyle} samples, found ${total}`);
+  for (const [id, samples] of missing) if (samples.size) report(`${file}.entries (${id})`, `missing samples: ${[...samples.keys()].join(', ')}`);
   return count;
 }
 
-const { hasViews, hasFoundations } = checkPage();
+checkPage();
 checkJavaScriptSyntax();
 const coreCount = checkCatalog('catalog.js', 'SIMPUI_CATALOG');
 const componentCount = checkCatalog('components.js', 'SIMPUI_COMPONENT_CATALOG', 'component');
-const viewCount = hasViews ? checkCatalog(`${views}.js`, 'SIMPUI_VIEW_CATALOG', 'view') : 0;
+const viewCount = checkCatalog(`${views}.js`, 'SIMPUI_VIEW_CATALOG', 'view');
+const { count: styleCount, ready, styleIds } = loadPacks();
+const foundation = loadFoundations();
+const styleSampleCount = ready && foundation.ready ? checkLab(styleIds) : 0;
 if (evaluate('workbench.js') && typeof context.SIMPUI_WORKBENCH?.mount !== 'function') {
   report('workbench.js', 'expected window.SIMPUI_WORKBENCH.mount');
 }
-const { count: styleCount, ready, styleIds } = loadPacks();
-const foundation = hasFoundations ? loadFoundations() : { count: 0, ready: true };
-const atlasCount = ready && foundation.ready ? checkLab(styleIds, foundation.count) : 0;
 
 if (issues.size) {
   console.error(`SimpUI validation failed (${issues.size}):\n${[...issues].map((issue) => `- ${issue}`).join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`SimpUI validation passed: ${coreCount + componentCount + viewCount} library entries (${coreCount} techniques, ${componentCount} reusable components, ${viewCount} app views), ${styleCount} styles, ${atlasCount} style samples, ${foundation.count} foundations.`);
+  console.log(`SimpUI validation passed: UI Style Library — ${styleSampleCount} styled samples across ${styleCount} style systems, ${foundation.count} foundation probes.`);
+  console.log(`Secondary components and interactions — ${coreCount} generic patterns, ${componentCount} component source exporters, ${viewCount} app views.`);
 }

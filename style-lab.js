@@ -279,19 +279,21 @@
 
     const trigger = button('保存更改');
     const base = el('div', 'sl-feedback-base');
-    const outcome = status('sl-meta');
+    const outcome = el('span', 'sl-meta');
+    const announcement = status('sl-status-only');
     const feedback = el('div', `sl-feedback sl-feedback--${variant}`);
-    const message = status('sl-feedback-message');
+    const message = el('span', 'sl-feedback-message', '更改已保存');
     const action = variant === 'snackbar' ? button('撤销', 'sl-button sl-button--quiet') : dismissButton();
     feedback.hidden = true;
+    outcome.setAttribute('aria-hidden', 'true');
     base.append(trigger, outcome);
     feedback.append(icon('check'), message, action);
-    stage.append(base, feedback);
+    stage.append(base, feedback, announcement);
 
     function close(message = '') {
       feedback.hidden = true;
       trigger.setAttribute('aria-expanded', 'false');
-      outcome.textContent = message;
+      announcement.textContent = outcome.textContent = message;
       trigger.focus({ preventScroll: true });
     }
 
@@ -301,7 +303,7 @@
       feedback.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       outcome.textContent = '';
-      message.textContent = '更改已保存';
+      announcement.textContent = message.textContent;
     });
     action.addEventListener('click', () => close(variant === 'snackbar' ? '已撤销更改' : ''));
     stage.addEventListener('keydown', event => {
@@ -383,6 +385,23 @@
   }
 
   const tokenKeys = ['canvas', 'surface', 'ink', 'muted', 'accent', 'on-accent', 'tint', 'on-tint', 'line', 'radius', 'control', 'shadow', 'font', 'weight', 'gap', 'duration', 'ease'];
+  const tokenReadouts = new WeakMap();
+
+  function exportTokens(stage) {
+    const styleId = stage?.dataset.style;
+    if (!stage?.isConnected || !stage.classList.contains('style-lab') || !/^[a-z0-9-]+$/.test(styleId ?? '') || !styleById.has(styleId)) return '';
+    const css = getComputedStyle(stage);
+    const declarations = tokenKeys.map(key => [key, css.getPropertyValue(`--sl-${key}`).trim()]);
+    if (declarations.some(([, value]) => !value)) return '';
+    return `.style-lab[data-style="${styleId}"] {\n${declarations.map(([key, value]) => `  --sl-${key}: ${value};`).join('\n')}\n}`;
+  }
+
+  function refreshTokens(stage) {
+    const readouts = tokenReadouts.get(stage);
+    if (!readouts || !stage.isConnected) return;
+    const css = getComputedStyle(stage);
+    readouts.forEach(([key, node]) => { node.textContent = css.getPropertyValue(`--sl-${key}`).trim(); });
+  }
 
   function renderTokens(stage) {
     const swatches = el('div', 'sl-swatches');
@@ -414,15 +433,12 @@
     actions.append(action, message);
     stage.append(swatches, metrics, actions);
 
-    queueMicrotask(() => {
-      if (!stage.isConnected) return;
-      const css = getComputedStyle(stage);
-      values.forEach(([key, node]) => { node.textContent = css.getPropertyValue(`--sl-${key}`).trim(); });
-    });
+    tokenReadouts.set(stage, values);
+    queueMicrotask(() => refreshTokens(stage));
 
     action.addEventListener('click', async () => {
-      const css = getComputedStyle(stage);
-      const text = `[data-style="${stage.dataset.style}"] {\n${tokenKeys.map(key => `  --sl-${key}: ${css.getPropertyValue(`--sl-${key}`).trim()};`).join('\n')}\n}`;
+      const text = exportTokens(stage);
+      if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
         message.textContent = '已复制';
@@ -465,7 +481,7 @@
     return [field, select];
   }
 
-  function mountComparison(root, styleId) {
+  function mountComparison(root, styleId, patternKey) {
     if (!styles.length) return;
     const board = el('div', 'sl-compare');
     const settings = el('div', 'sl-compare-settings');
@@ -477,6 +493,7 @@
     foundations.append(new Option('设计令牌', 'tokens'));
     foundationSamples.forEach(sample => foundations.append(new Option(sample.nameZh, sample.key)));
     pattern.add(foundations);
+    if ([...pattern.options].some(option => option.value === patternKey)) pattern.value = patternKey;
     settings.append(patternField, announcement);
     const lanes = el('div', 'sl-compare-lanes');
     const left = styleById.get(styleId) ?? styles[0];
@@ -529,5 +546,5 @@
     return () => columns.forEach(column => column.dispose());
   }
 
-  window.SIMPUI_STYLE_LAB = { styles, groups, entries, mountPreview, mountComparison };
+  window.SIMPUI_STYLE_LAB = { styles, groups, entries, mountPreview, mountComparison, exportTokens, refreshTokens };
 })();

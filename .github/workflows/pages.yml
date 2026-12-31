@@ -20,7 +20,7 @@ defaults:
 
 jobs:
   package:
-    name: Validate and package the component library
+    name: Validate and package the style library
     runs-on: ubuntu-latest
     steps:
       - name: Check out site

@@ -1,9 +1,9 @@
 {
   "name": "simpui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "A hands-on UI component library with live previews and reusable examples.",
+  "description": "A UI style library with interactive previews, style comparison, and reusable CSS tokens.",
   "homepage": "https://timeree.github.io/simpui/",
   "repository": {
     "type": "git",

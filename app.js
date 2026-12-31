@@ -12,21 +12,24 @@
   const root = document.documentElement;
   const main = $('#main');
   const home = $('#home-view');
-  const catalogHost = $('#catalog-browser');
+  const styleHost = $('#style-browser');
+  const compareLink = $('#library-compare');
   const page = $('#page-view');
   const dialog = $('#pattern-detail');
   const detailPreview = $('#detail-preview');
   const detailWorkbench = $('#detail-workbench');
   const historyScroll = new Map();
   const batchSize = 12;
+  const stylePreferences = { query: '', category: '', scope: '', limit: batchSize };
   const corePreferences = { query: '', category: '', sort: 'recommended', limit: batchSize };
   let pageKey = '';
+  let pageView = '';
   let pageCleanup = () => {};
   let drawerCleanup = () => {};
   let drawerOpener;
   let drawerEntry;
   let inPageSearch;
-  let atlasQuery = '';
+  let styleBrowser;
   let serial = 0;
 
   function node(tag, className = '', text) {
@@ -70,13 +73,16 @@
     navigation: '导航结构', surfaces: '内容容器', controls: '输入控件', feedback: '状态反馈',
     data: '数据展示', motion: '交互动效', visual: '视觉效果', views: '应用视图',
   };
-  const groupDefaults = [
-    { id: 'platform', name: 'Platform design', nameZh: '平台设计', descriptionZh: '操作系统如何处理导航、控件与反馈。' },
-    { id: 'system', name: 'Design systems', nameZh: '产品设计系统', descriptionZh: '为不同产品任务建立一致的组件规则。' },
-    { id: 'visual', name: 'Visual languages', nameZh: '视觉语言', descriptionZh: '从排版、色彩与材质出发，形成不同的界面性格。' },
-  ];
+  const styleCategories = new Map([
+    ['navigation', '导航'], ['controls', '控件'], ['views', '视图'], ['feedback', '反馈'],
+    ['motion', '动效'], ['foundations', '基础样式'],
+  ]);
+  const coreCategories = new Map([
+    ['navigation', '导航'], ['surfaces', '容器'], ['controls', '控件'], ['feedback', '反馈'],
+    ['data', '数据'], ['motion', '动效'], ['visual', '视觉'], ['views', '应用视图'],
+  ]);
   const lab = window.SIMPUI_STYLE_LAB || {};
-  const groups = groupDefaults.map((group) => ({ ...group, ...list(lab.groups).find((item) => item?.id === group.id) }));
+  const groups = list(lab.groups);
   const groupById = new Map(groups.map((group) => [group.id, group]));
   const styles = list(lab.styles ?? window.SIMPUI_STYLE_PACKS).filter((style) => str(style?.id) && str(style.name || style.nameZh));
   const styleById = new Map(styles.map((style) => [style.id, style]));
@@ -94,14 +100,14 @@
   }
 
   function normalized(value) {
-    return str(value).normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[\p{Pd}_/\s]+/gu, ' ').trim();
+    return str(value).normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[\p{Pd}_/·\s]+/gu, ' ').trim();
   }
 
   function searchText(values) { return normalized(values.flat(Infinity).filter((value) => typeof value === 'string').join(' ')); }
   function words(value) { return normalized(value).split(/\s+/).filter(Boolean); }
 
   function matches(record, query) {
-    return query.every((word) => record.search.includes(word)) || record.search.replace(/\s+/g, '').includes(query.join(''));
+    return query.every((word) => record.search.includes(word)) || record.searchCompact.includes(query.join(''));
   }
 
   function nameRank(item, query) {
@@ -115,12 +121,14 @@
   function styleSearch(style) {
     const hint = normalized([style.id, style.name, style.nameZh].join(' '));
     return searchText([
-      style.id, style.name, style.nameZh, style.summaryZh, list(style.aliases), list(style.tags), list(style.traits),
+      style.id, style.name, style.nameZh, list(style.aliases), list(style.tags),
       groupById.get(style.group)?.name, groupById.get(style.group)?.nameZh,
       style.group === 'platform' && hint.includes('material') ? 'Android 安卓 谷歌' : '',
       style.group === 'platform' && /\bios\b/.test(hint) ? 'iPhone Apple 苹果' : '',
     ]);
   }
+
+  const styleSearchById = new Map(styles.map((style) => [style.id, styleSearch(style)]));
 
   function indexedEntries(entries) {
     return entries.map((entry, index) => {
@@ -128,17 +136,18 @@
       const category = str(entry.category) || 'other';
       const categoryZh = str(entry.categoryZh) || categoryNames[category] || category;
       const tags = list(entry.tags).map(str).filter(Boolean);
+      const kind = style && categoryZh === '底层细节' ? 'foundations' : category.toLowerCase();
+      const search = searchText([
+        entry.name, entry.nameZh, entry.id, entry.description, entry.descriptionZh, entry.technique, entry.techniqueZh,
+        category, categoryZh, styleCategories.get(kind), entry.difficulty, tags, entry.demo?.variant, entry.patternKey,
+        list(entry.synonyms), list(entry.aliases), styleSearchById.get(entry.styleId),
+      ]);
       return {
-        ...entry, category, categoryZh, tags, index: index + 1,
-        search: searchText([
-          entry.name, entry.nameZh, entry.id, entry.description, entry.descriptionZh, entry.technique, entry.techniqueZh,
-          category, categoryZh, entry.difficulty, tags, list(entry.synonyms), list(entry.aliases), style ? styleSearch(style) : '',
-        ]),
+        ...entry, category, categoryZh, kind, tags, index, search, searchCompact: search.replaceAll(' ', ''),
       };
     });
   }
 
-  const indexedStyles = styles.map((style) => ({ ...style, search: styleSearch(style) }));
   const core = indexedEntries(allCore);
   const openingSet = new Map([
     'sliding-tabs', 'toggle-switch', componentKit.find((entry) => /confirm/i.test(str(entry?.id)))?.id,
@@ -146,11 +155,19 @@
     'expandable-panel', 'segmented-control', 'comparison-slider',
     'inline-validation', 'sortable-table', 'spring-button',
   ].filter(Boolean).map((id, index) => [id, index]));
-  const recommendation = (entry) => openingSet.get(entry.id) ?? openingSet.size + entry.index;
   const samples = indexedEntries(allSamples);
-  const entries = [...samples, ...core];
-  const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
-  const rankedFamilies = new Map(groups.map((group) => [group.id, styles.filter((style) => style.group === group.id)]));
+  const entriesById = new Map([...samples, ...core].map((entry) => [entry.id, entry]));
+  const stylesByGroup = new Map(groups.map((group) => [group.id, styles.filter((style) => style.group === group.id)]));
+  const styleOpeningSet = new Map([
+    'ios-navigation', 'material-3-navigation', 'bauhaus-navigation',
+    'ios-controls', 'carbon-controls', 'neo-brutalism-controls',
+    'material-3-surface', 'ant-design-surface', 'editorial-surface',
+    'ios-feedback', 'material-3-feedback', 'primer-feedback',
+  ].map((id, index) => [id, index]));
+  const styleKindOrder = new Map([...styleCategories.keys()].map((kind, index) => [kind, index]));
+  const styleRank = (entry) => styleOpeningSet.get(entry.id) ?? styleOpeningSet.size + (styleKindOrder.get(entry.kind) ?? styleCategories.size) * samples.length + entry.index;
+  const coreRank = (entry) => openingSet.get(entry.id) ?? openingSet.size + entry.index;
+  const comparisonPatterns = new Set(samples.map((entry) => entry.patternKey));
 
   function paintTheme(theme) {
     root.dataset.theme = theme;
@@ -176,44 +193,6 @@
     });
   }
 
-  function portrait(style) {
-    const slot = node('div', 'portrait-slot');
-    slot.setAttribute('aria-hidden', 'true');
-    slot.inert = true;
-    if (typeof lab.mountPreview === 'function') lab.mountPreview(slot, style);
-    return slot;
-  }
-
-  function styleCard(style, heading = 'h3') {
-    const card = link('', `#style/${style.id}`, 'style-card');
-    const info = node('div', 'style-card-info');
-    const name = localized(node(heading, 'style-card-title'), primaryName(style));
-    const original = originalName(style);
-    if (original && han.test(primaryName(style))) name.append(localized(node('small'), original));
-    const expand = node('span', 'card-expand');
-    expand.append(icon('expand'));
-    info.append(name, expand);
-    if (style.summaryZh) info.append(node('p', '', style.summaryZh));
-    card.append(portrait(style), info);
-    return card;
-  }
-
-  function styleGrid(items, titleTag) {
-    const grid = node('div', 'style-grid');
-    grid.append(...items.map((style) => styleCard(style, titleTag)));
-    return grid;
-  }
-
-  function sectionHeading(title, description, more) {
-    const heading = node('div', 'section-heading');
-    const text = node('div');
-    text.append(node('h2', '', title));
-    if (description) text.append(node('p', '', description));
-    heading.append(text);
-    if (more) heading.append(more);
-    return heading;
-  }
-
   function empty(title, text, control) {
     const state = node('div', 'empty-state');
     const symbol = node('span', 'empty-icon');
@@ -223,228 +202,41 @@
     return state;
   }
 
-  function nameNodes(target, item) {
-    localized(target, primaryName(item));
-    const original = originalName(item);
-    if (original) target.append(localized(node('small', 'pattern-original'), original));
-  }
-
-  function styleLink(style) {
-    const row = link('', `#style/${style.id}`, 'style-link');
-    const name = node('span');
-    nameNodes(name, style);
-    row.append(name, icon('right'));
-    return row;
-  }
-
-  function atlasDirectory() {
-    const directory = node('div', 'atlas-directory');
-    for (const group of groups) {
-      const items = rankedFamilies.get(group.id);
-      if (!items.length) continue;
-      const section = node('section', 'atlas-family');
-      const heading = node('h2', '', group.nameZh);
-      heading.id = `style-family-${group.id}`;
-      section.setAttribute('aria-labelledby', heading.id);
-      const examples = node('ul', 'atlas-examples');
-      for (const style of items.slice(0, 3)) {
-        const row = node('li');
-        row.append(styleLink(style));
-        examples.append(row);
-      }
-      const more = link(`全部 ${fmt.format(items.length)} 种`, `#atlas/${group.id}`, 'text-action', 'right');
-      more.setAttribute('aria-label', `查看全部 ${fmt.format(items.length)} 种${group.nameZh}`);
-      section.append(heading, examples, more);
-      directory.append(section);
-    }
-    return directory;
-  }
-
-  function searchResult(entry) {
-    const trigger = action('', 'search-result', () => openSample(entry, trigger));
-    trigger.setAttribute('aria-haspopup', 'dialog');
-    trigger.setAttribute('aria-controls', dialog.id);
-    const text = node('span');
-    const names = node('strong', 'pattern-name');
-    nameNodes(names, entry);
-    const context = styleById.get(entry.styleId);
-    text.append(names, node('small', '', `${context ? primaryName(context) : '组件库'} · ${entry.categoryZh}`));
-    const expand = node('span', 'card-expand');
-    expand.append(icon('expand'));
-    trigger.append(text, expand);
-    return trigger;
-  }
-
-  function searchSection(label, found, renderItem) {
-    const section = node('section', 'search-section');
-    const items = node('div', 'search-list');
-    let shown = 0;
-    const more = action('显示更多', 'minor-button search-more', () => appendNext(true));
-    function appendNext(moveFocus) {
-      const next = found.slice(shown, shown + batchSize).map(renderItem);
-      items.append(...next);
-      shown += next.length;
-      more.hidden = shown === found.length;
-      if (moveFocus) next[0]?.focus();
-    }
-    section.append(sectionHeading(`${label} · ${fmt.format(found.length)}`), items, more);
-    appendNext(false);
-    return section;
-  }
-
-  function showAtlas() {
-    const compare = styles.length >= 2 ? link('风格对照', '#compare', 'minor-button', 'right') : undefined;
-    page.append(intro('设计风格', '在不同的平台与设计语言中，试玩相同类型的组件。', '', compare));
-    if (!styles.length) {
-      page.append(empty('设计风格暂不可用', '尚未加载风格数据。', link('浏览组件库', '#techniques', 'minor-button', 'right')));
-      return;
-    }
-    const directory = atlasDirectory();
-    const status = node('p', 'sr-only');
-    status.setAttribute('role', 'status');
-    const results = node('div');
-    results.id = 'search-results';
-    const { wrapper, input, reset } = searchBox('atlas-search', '搜索风格或风格示例', results.id, atlasQuery, (value) => {
-      atlasQuery = value;
-      render();
-    });
-    const toolbar = node('div', 'toolbar atlas-toolbar');
-    toolbar.append(wrapper);
-    inPageSearch = input;
-    page.append(toolbar, status, directory, results);
-    render();
-
-    function render() {
-      const query = words(atlasQuery);
-      directory.hidden = Boolean(query.length);
-      results.hidden = !query.length;
-      results.replaceChildren();
-      if (!query.length) {
-        status.textContent = '';
-        return;
-      }
-      const phrase = query.join(' ');
-      const find = (items) => items.filter((item) => matches(item, query)).sort((a, b) => nameRank(a, phrase) - nameRank(b, phrase));
-      const foundStyles = find(indexedStyles);
-      const foundSamples = find(samples);
-      status.textContent = `找到 ${fmt.format(foundStyles.length)} 种风格、${fmt.format(foundSamples.length)} 个示例`;
-      if (foundStyles.length) results.append(searchSection('设计风格', foundStyles, styleLink));
-      if (foundSamples.length) results.append(searchSection('互动示例', foundSamples, searchResult));
-      if (!foundStyles.length && !foundSamples.length) {
-        results.append(empty('没有匹配项', '试试风格或示例的中英文名称。', action('清除搜索', 'minor-button', reset)));
-      }
-    }
-  }
-
-  function breadcrumb(trail) {
+  function breadcrumb(label) {
     const nav = node('nav', 'breadcrumb');
     nav.setAttribute('aria-label', '面包屑');
-    nav.append(link('设计风格', '#atlas'));
-    for (const [label, href] of trail) {
-      const divider = node('span', '', '/');
-      divider.setAttribute('aria-hidden', 'true');
-      const item = href ? link(label, href) : node('span', '', label);
-      if (!href) item.setAttribute('aria-current', 'page');
-      nav.append(divider, item);
-    }
+    const divider = node('span', '', '/');
+    divider.setAttribute('aria-hidden', 'true');
+    const current = node('span', '', label);
+    current.setAttribute('aria-current', 'page');
+    nav.append(link('UI 样式库', '#styles'), divider, current);
     return nav;
   }
 
-  function intro(title, summary, original, control) {
-    const header = node('header', 'page-intro');
-    const words = node('div');
+  function intro(title, summary, className = 'page-intro', control) {
+    const header = node('header', className);
     const heading = localized(node('h1', 'page-title'), title);
     heading.tabIndex = -1;
-    words.append(heading);
-    if (original) words.append(localized(node('p', 'page-original'), original));
-    if (summary) words.append(node('p', 'page-description', summary));
-    header.append(words);
+    const copy = node('div');
+    copy.append(heading, node('p', 'page-description', summary));
+    header.append(copy);
     if (control) header.append(control);
     return header;
   }
 
-  function styleNotes(style) {
-    const notes = node('details', 'style-notes');
-    const summary = node('summary', '', '设计要点与参考');
-    summary.append(icon('chevron'));
-    const body = node('div', 'notes-body');
-    const traits = node('dl', 'notes-traits');
-    for (const trait of list(style.traits)) {
-      if (!Array.isArray(trait) || !str(trait[0]) || !str(trait[1])) continue;
-      const block = node('div');
-      block.append(node('dt', '', trait[0]), node('dd', '', trait[1]));
-      traits.append(block);
-    }
-    if (traits.childElementCount) body.append(traits);
-    if (/^https?:\/\//i.test(str(style.source?.url))) {
-      const source = node('p', 'notes-source', '参考：');
-      const anchor = link(str(style.source.label) || '设计文档', style.source.url, '', 'expand');
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-      source.append(anchor);
-      body.append(source);
-    }
-    if (!body.childElementCount) return null;
-    notes.append(summary, body);
-    return notes;
-  }
-
-  function showGroup(group) {
-    const items = rankedFamilies.get(group.id);
-    page.append(breadcrumb([[group.nameZh]]), intro(group.nameZh, group.descriptionZh, group.name));
-    if (items.length) page.append(styleGrid(items, 'h2'));
-    else page.append(empty('这一系列暂无风格', '请返回设计风格，或浏览组件库。', link('浏览组件库', '#techniques', 'minor-button', 'right')));
-  }
-
-  function showStyle(style) {
-    const group = groupById.get(style.group);
-    const trail = group ? [[group.nameZh, `#atlas/${group.id}`], [primaryName(style)]] : [[primaryName(style)]];
-    page.append(breadcrumb(trail), intro(primaryName(style), style.summaryZh, originalName(style),
-      link('风格对照', `#compare/${style.id}`, 'minor-button', 'right')));
-    const notes = styleNotes(style);
-    if (notes) page.append(notes);
-    const matchesStyle = samples.filter((entry) => entry.styleId === style.id);
-    if (!matchesStyle.length) {
-      page.append(empty('暂无互动示例', '该风格的说明仍可浏览。'));
-      return;
-    }
-    const cards = [];
-    for (const [family, title, description] of [
-      [false, '交互样例', '直接在卡片中试玩，点名称查看实现技法。'],
-      [true, '底层细节', '检查字阶、间距、层级和交互状态。'],
-    ]) {
-      const subset = matchesStyle.filter((entry) => (entry.category === 'Foundations' || entry.categoryZh === '底层细节') === family);
-      if (!subset.length) continue;
-      const section = node('section', 'family-section');
-      const heading = sectionHeading(title, description);
-      const headingId = family ? 'style-foundations-title' : 'style-interactions-title';
-      $('h2', heading).id = headingId;
-      section.setAttribute('aria-labelledby', headingId);
-      const grid = node('div', 'pattern-grid');
-      subset.forEach((entry) => {
-        const card = patternCard(entry, matchesStyle.indexOf(entry) + 1);
-        cards.push(card);
-        grid.append(card.element);
-      });
-      section.append(heading, grid);
-      page.append(section);
-    }
-    pageCleanup = () => cards.forEach((card) => card.cleanup());
-  }
-
-  function showCompare(styleId) {
-    page.append(breadcrumb([['风格对照']]), intro('风格对照', '并排试玩两种设计语言，比较同一类组件的结构、状态与动效。'));
+  function showCompare(styleId, patternKey) {
+    page.append(breadcrumb('风格对照'), intro('风格对照', '并排试玩同类组件，比较两种样式的状态。'));
     if (typeof lab.mountComparison !== 'function' || styles.length < 2) {
       page.append(empty('暂无法对照', '加载至少两种设计风格后即可并排试玩。'));
       return;
     }
     const comparison = node('div', 'comparison-shell');
     page.append(comparison);
-    const cleanup = lab.mountComparison(comparison, styleId);
+    const cleanup = lab.mountComparison(comparison, styleId, patternKey);
     if (typeof cleanup === 'function') pageCleanup = cleanup;
   }
 
-  function searchBox(id, name, target, value, onChange) {
+  function searchBox(id, name, placeholder, target, value, onChange) {
     const wrapper = node('div', 'search-box');
     wrapper.setAttribute('role', 'search');
     wrapper.setAttribute('aria-label', name);
@@ -455,7 +247,7 @@
     input.setAttribute('aria-keyshortcuts', '/');
     input.setAttribute('aria-controls', target);
     input.type = 'search';
-    input.placeholder = name;
+    input.placeholder = placeholder;
     input.autocomplete = 'off';
     input.spellcheck = false;
     input.value = value;
@@ -481,42 +273,32 @@
     return { wrapper, input, reset };
   }
 
-  function showCatalog() {
-    if (!core.length) {
-      catalogHost.append(empty('组件库暂不可用', '尚未加载互动示例。', link('浏览设计风格', '#atlas', 'minor-button', 'right')));
-      return;
-    }
+  function selectBox(id, name, className = '') {
+    const wrapper = node('div', `select-box ${className}`.trim());
+    const label = node('label', 'sr-only', name);
+    const select = node('select');
+    select.id = id;
+    label.htmlFor = id;
+    wrapper.append(label, select, icon('chevron'));
+    return { wrapper, select };
+  }
+
+  function mountCatalog(host, { items, categories, preferences, gridId, search, choice, scoped, rank, clearScope, onRender }) {
     const grid = node('div', 'pattern-grid');
-    grid.id = 'technique-grid';
-    const { wrapper, input, reset } = searchBox('core-search', '搜索组件、技法或标签', grid.id, corePreferences.query, (value) => {
-      if (corePreferences.query === value) return;
-      update({ query: value });
+    grid.id = gridId;
+    const { wrapper, input, reset } = searchBox(...search, gridId, preferences.query, (value) => {
+      if (preferences.query !== value) update({ query: value });
     });
     inPageSearch = input;
     const toolbar = node('div', 'toolbar catalog-toolbar');
-    const sortBox = node('div', 'sort-box');
-    const sortLabel = node('label', 'sr-only', '排序');
-    const select = node('select');
-    select.id = 'technique-sort';
-    select.setAttribute('aria-controls', grid.id);
-    sortLabel.htmlFor = select.id;
-    for (const [value, label] of [['recommended', '推荐顺序'], ['catalog', '目录顺序'], ['name', '中文名称'], ['en', '英文名称']]) {
-      const option = node('option', '', label);
-      option.value = value;
-      select.append(option);
-    }
-    select.value = corePreferences.sort;
-    sortBox.append(sortLabel, select, icon('chevron'));
-    toolbar.append(wrapper, sortBox);
+    choice.select.setAttribute('aria-controls', gridId);
+    toolbar.append(wrapper, choice.wrapper);
     const filters = node('div', 'filters');
     filters.setAttribute('role', 'group');
     filters.setAttribute('aria-label', '按组件分类');
-    const categories = new Map([
-      ['', '全部'], ['navigation', '导航'], ['surfaces', '容器'], ['controls', '控件'], ['feedback', '反馈'],
-      ['data', '数据'], ['motion', '动效'], ['visual', '视觉'], ['views', '应用视图'],
-    ]);
-    const filterButtons = [...categories].filter(([value]) => !value || core.some((entry) => entry.category === value)).map(([value, label]) => {
-      const button = action(label, 'filter-button', () => { if (corePreferences.category !== value) update({ category: value }); });
+    const keys = new Set(items.map((entry) => entry.kind));
+    const filterButtons = [['', '全部'], ...categories].filter(([value]) => !value || keys.has(value)).map(([value, label]) => {
+      const button = action(label, 'filter-button', () => { if (preferences.category !== value) update({ category: value }); });
       button.setAttribute('aria-controls', grid.id);
       return [value, button];
     });
@@ -525,13 +307,14 @@
     count.setAttribute('role', 'status');
     const facets = node('div', 'catalog-facets');
     facets.append(filters, count);
-    const nothing = empty('没有匹配的示例', '试试其他名称、标签或分类。', action('清除筛选', 'minor-button', () => {
-      update({ category: '', query: '' });
+    const nothing = empty('没有匹配的示例', '试试其他关键词或清除筛选。', action('清除筛选', 'minor-button', () => {
+      Object.assign(preferences, { category: '', query: '' });
       reset();
+      if (!clearScope?.()) update({});
     }));
     const more = action('显示更多', 'minor-button', () => {
       const firstNew = grid.children.length;
-      corePreferences.limit += batchSize;
+      preferences.limit += batchSize;
       render();
       grid.children[firstNew]?.querySelector('.pattern-open')?.focus();
     });
@@ -540,25 +323,25 @@
     pager.append(more);
     const region = node('section');
     const heading = node('h2', 'sr-only', '互动示例');
-    heading.id = 'catalog-results-title';
+    heading.id = `${gridId}-title`;
     region.setAttribute('aria-labelledby', heading.id);
     region.append(heading, grid, nothing, pager);
     const cards = new Map();
 
     function update(changes) {
-      Object.assign(corePreferences, changes, { limit: batchSize });
+      Object.assign(preferences, changes, { limit: batchSize });
       render();
     }
 
     function render() {
-      const { category, query, sort, limit } = corePreferences;
+      const { category, query, sort, limit } = preferences;
       const tokens = words(query);
       const phrase = tokens.join(' ');
-      const found = core.filter((entry) => (!category || entry.category === category) && matches(entry, tokens));
+      const found = items.filter((entry) => (!category || entry.kind === category) && (!scoped || scoped(entry)) && matches(entry, tokens));
       if (sort === 'name') found.sort((a, b) => collator.compare(primaryName(a), primaryName(b)));
-      if (sort === 'en') found.sort((a, b) => collator.compare(a.name, b.name));
-      if (sort === 'recommended') {
-        found.sort((a, b) => (phrase ? nameRank(a, phrase) - nameRank(b, phrase) : 0) || recommendation(a) - recommendation(b));
+      else if (sort === 'en') found.sort((a, b) => collator.compare(a.name, b.name));
+      else if (sort !== 'catalog') {
+        found.sort((a, b) => (phrase ? nameRank(a, phrase) - nameRank(b, phrase) : 0) || rank(a) - rank(b));
       }
       const shown = found.slice(0, limit);
       const ids = new Set(shown.map((entry) => entry.id));
@@ -569,7 +352,7 @@
         cards.delete(id);
       }
       shown.forEach((entry, index) => {
-        if (!cards.has(entry.id)) cards.set(entry.id, patternCard(entry, entry.index));
+        if (!cards.has(entry.id)) cards.set(entry.id, patternCard(entry));
         const { element } = cards.get(entry.id);
         if (element !== grid.children[index]) grid.insertBefore(element, grid.children[index] || null);
       });
@@ -580,18 +363,93 @@
       grid.hidden = !found.length;
       pager.hidden = shown.length === found.length;
       more.textContent = `显示更多（${fmt.format(Math.min(batchSize, found.length - shown.length))} 个）`;
+      onRender?.();
     }
-    select.addEventListener('change', () => update({ sort: select.value }));
-    catalogHost.append(toolbar, facets, region);
+    host.append(toolbar, facets, region);
     render();
-    pageCleanup = () => cards.forEach((card) => card.cleanup());
+    return { update, cleanup: () => cards.forEach((card) => card.cleanup()) };
   }
 
-  function sampleLabel(target, entry, number) {
-    const figure = node('span', 'specimen-number', String(number).padStart(2, '0'));
-    figure.setAttribute('aria-hidden', 'true');
-    const style = styleById.get(entry.styleId);
-    target.replaceChildren(figure, document.createTextNode(style ? `${primaryName(style)} · ${entry.categoryZh}` : entry.categoryZh));
+  function showTechniques() {
+    const compare = link('风格对照', '#compare', 'minor-button', 'right');
+    page.append(intro('组件与技法', '试玩通用组件、交互动效和应用视图。', 'page-intro technique-intro', compare));
+    if (!core.length) {
+      page.append(empty('组件暂不可用', '尚未加载互动示例。', link('浏览 UI 样式库', '#styles', 'minor-button', 'right')));
+      return;
+    }
+    const host = node('div');
+    host.id = 'catalog-browser';
+    page.append(host);
+    const choice = selectBox('technique-sort', '排序');
+    for (const [value, label] of [['recommended', '推荐顺序'], ['catalog', '目录顺序'], ['name', '中文名称'], ['en', '英文名称']]) {
+      choice.select.add(new Option(label, value));
+    }
+    choice.select.value = corePreferences.sort;
+    const catalog = mountCatalog(host, {
+      items: core, categories: coreCategories, preferences: corePreferences, gridId: 'technique-grid',
+      search: ['core-search', '搜索组件、技法或标签', '搜索组件或技法'], choice, rank: coreRank,
+    });
+    choice.select.addEventListener('change', () => catalog.update({ sort: choice.select.value }));
+    pageCleanup = catalog.cleanup;
+  }
+
+  function styleScopeKey(scope) {
+    if (!scope) return 'styles';
+    return scope.startsWith('group:') ? `styles/${scope.slice(6)}` : `style/${scope}`;
+  }
+
+  function selectStyleScope(scope) {
+    const key = styleScopeKey(scope);
+    if (key === pageKey) return false;
+    try {
+      history.pushState({ simpuiStyleFilters: { ...stylePreferences, scope } }, '', `#${key}`);
+      syncRoute(false, true);
+    } catch { location.hash = key; }
+    return true;
+  }
+
+  function refreshCompareLink() {
+    const { scope, category } = stylePreferences;
+    const styleId = scope.startsWith('group:') ? stylesByGroup.get(scope.slice(6))?.[0]?.id : styleById.get(scope)?.id;
+    const pattern = { navigation: 'navigation', controls: 'controls', views: 'surface', feedback: 'feedback', motion: 'motion', foundations: 'tokens' }[category];
+    const left = styleId || (pattern ? styles[0]?.id : '');
+    compareLink.href = `#${['compare', left, pattern].filter(Boolean).join('/')}`;
+  }
+
+  function showStyleLibrary(scope) {
+    compareLink.hidden = styles.length < 2 || typeof lab.mountComparison !== 'function';
+    if (!samples.length) {
+      styleHost.append(empty('样式暂不可用', '尚未加载 UI 样式。', link('浏览组件演示', '#techniques', 'minor-button', 'right')));
+      return;
+    }
+    if (stylePreferences.scope !== scope) Object.assign(stylePreferences, { scope, limit: batchSize });
+    const choice = selectBox('style-filter', '筛选风格', 'style-select');
+    choice.select.add(new Option('全部风格', ''));
+    for (const group of groups) {
+      const items = stylesByGroup.get(group.id);
+      if (!items.length) continue;
+      const options = node('optgroup');
+      options.label = group.nameZh;
+      options.append(new Option(`全部${group.nameZh}`, `group:${group.id}`));
+      for (const style of items) options.append(new Option(primaryName(style), style.id));
+      choice.select.append(options);
+    }
+    choice.select.value = scope;
+    const catalog = mountCatalog(styleHost, {
+      items: samples, categories: styleCategories, preferences: stylePreferences, gridId: 'style-grid',
+      search: ['style-search', '搜索样式、风格或技法', '搜索样式或风格'], choice, rank: styleRank,
+      scoped(entry) {
+        const { scope } = stylePreferences;
+        return !scope || entry.styleId === scope || `group:${styleById.get(entry.styleId)?.group}` === scope;
+      },
+      clearScope: () => selectStyleScope(''), onRender: refreshCompareLink,
+    });
+    choice.select.addEventListener('change', () => selectStyleScope(choice.select.value));
+    styleBrowser = (nextScope) => {
+      choice.select.value = nextScope;
+      catalog.update({ scope: nextScope });
+    };
+    pageCleanup = catalog.cleanup;
   }
 
   function instruction(entry) { return str(entry.interactionZh || entry.demo?.hintZh || entry.instructionZh || (entry.styleId ? entry.descriptionZh : '')); }
@@ -599,7 +457,8 @@
   function mountDemo(host, entry) {
     host.replaceChildren();
     host.dataset.demoKind = entry.styleId ? 'style' : 'core';
-    host.setAttribute('aria-label', `${primaryName(entry)}预览`);
+    const style = styleById.get(entry.styleId);
+    host.setAttribute('aria-label', `${style ? `${primaryName(style)} · ` : ''}${primaryName(entry)}预览`);
     if (typeof entry.mount === 'function') {
       const cleanup = entry.mount(host, entry, { reducedMotion: reduce.matches });
       return typeof cleanup === 'function' ? cleanup : () => {};
@@ -615,20 +474,28 @@
     return typeof cleanup === 'function' ? cleanup : () => {};
   }
 
-  function patternCard(entry, number) {
+  function patternCard(entry) {
     const element = $('#pattern-template').content.firstElementChild.cloneNode(true);
     element.dataset.entryId = entry.id;
+    element.dataset.category = entry.kind;
     const title = $('.card-title', element);
     title.id = `sample-title-${entry.id}`;
     element.setAttribute('aria-labelledby', title.id);
     const button = $('.pattern-open', element);
     button.addEventListener('click', () => openSample(entry, button));
     localized($('.pattern-name', element), primaryName(entry));
-    textOrHide($('.pattern-original', element), originalName(entry));
-    const label = $('.card-label', element);
-    if (entry.styleId) sampleLabel(label, entry, number);
-    else label.remove();
-    textOrHide($('.card-instruction', element), instruction(entry));
+    const style = styleById.get(entry.styleId);
+    const original = $('.pattern-original', element);
+    if (style) {
+      element.dataset.styleId = style.id;
+      localized(original, primaryName(style));
+      original.hidden = false;
+      const family = groupById.get(style.group);
+      if (family) original.append(localized(node('span', 'pattern-family'), ` · ${family.nameZh}`));
+    } else {
+      textOrHide(original, originalName(entry));
+      textOrHide($('.card-instruction', element), instruction(entry));
+    }
     const cleanup = mountDemo($('.pattern-demo', element), entry);
     return { element, cleanup };
   }
@@ -640,10 +507,7 @@
 
   function mountDrawerDemo(entry) {
     const cleanupDemo = mountDemo(detailPreview, entry);
-    const workbench = window.SIMPUI_WORKBENCH;
-    const cleanupWorkbench = !entry.styleId && typeof workbench?.mount === 'function'
-      ? workbench.mount(detailWorkbench, detailPreview, entry)
-      : undefined;
+    const cleanupWorkbench = window.SIMPUI_WORKBENCH?.mount?.(detailWorkbench, detailPreview, entry);
     return () => {
       if (typeof cleanupWorkbench === 'function') cleanupWorkbench();
       detailWorkbench.replaceChildren();
@@ -651,12 +515,25 @@
     };
   }
 
+  function showDetailSource(style) {
+    const source = $('#detail-source');
+    const url = str(style?.source?.url);
+    source.replaceChildren();
+    source.hidden = !/^https?:\/\//i.test(url);
+    if (source.hidden) return;
+    const reference = link(str(style.source.label) || '设计文档', url, '', 'expand');
+    reference.target = '_blank';
+    reference.rel = 'noopener noreferrer';
+    source.append('参考来源：', reference);
+  }
+
   function showDrawer(entry) {
     if (drawerEntry === entry && dialog.open) return;
     drawerCleanup();
     drawerEntry = entry;
-    const number = entry.styleId ? samples.filter((item) => item.styleId === entry.styleId).indexOf(entry) + 1 : entry.index;
-    sampleLabel($('#detail-meta'), entry, number);
+    const style = styleById.get(entry.styleId);
+    const category = style ? styleCategories.get(entry.kind) || entry.categoryZh : entry.categoryZh;
+    textOrHide($('#detail-meta'), style ? `${primaryName(style)} · ${category}` : category);
     localized($('#detail-title'), primaryName(entry));
     textOrHide($('#detail-original'), originalName(entry));
     const description = str(entry.descriptionZh || entry.description);
@@ -667,8 +544,11 @@
     $('#detail-technique').hidden = !technique;
     localized($('#detail-technique-text'), technique);
     const tags = $('#detail-tags');
-    tags.replaceChildren(...entry.tags.map((tag) => localized(node('li'), tag)));
-    tags.hidden = entry.tags.length === 0;
+    const contextual = style ? new Set([style.name, style.nameZh, entry.patternKey].map(normalized)) : null;
+    const relevantTags = contextual ? entry.tags.filter((tag) => !contextual.has(normalized(tag))).slice(0, 6) : entry.tags;
+    tags.replaceChildren(...relevantTags.map((tag) => localized(node('li'), tag)));
+    tags.hidden = !relevantTags.length;
+    showDetailSource(style);
     drawerCleanup = mountDrawerDemo(entry);
     if (!dialog.open) dialog.showModal();
     document.body.classList.add('drawer-open');
@@ -707,53 +587,69 @@
   }
 
   function currentRoute() {
-    const parts = location.hash.slice(1).split('/').map((part) => {
+    const parts = location.hash.slice(1).replace(/^\/+/, '').split('/').map((part) => {
       try { return decodeURIComponent(part); } catch { return ''; }
     });
     const sampleAt = parts.indexOf('sample');
-    const entry = entriesById.get(sampleAt > 0 ? parts[sampleAt + 1] : parts[0] === 'pattern' ? parts[1] : '');
-    let [view, id] = sampleAt > 0 ? parts.slice(0, sampleAt) : parts;
-    if (view === 'pattern' && entry) [view, id] = entry.styleId ? ['style', entry.styleId] : ['techniques'];
-    if (view === 'style' && styleById.has(id)) return { view, id, key: `style/${id}`, entry };
-    if (view === 'atlas' && groupById.has(id)) return { view: 'group', id, key: `atlas/${id}`, entry };
-    if (view === 'compare') return { view, id: styleById.has(id) ? id : undefined, key: styleById.has(id) ? `compare/${id}` : 'compare', entry };
-    if (view === 'atlas') return { view, key: 'atlas', entry };
-    return { view: 'techniques', key: 'techniques', entry };
+    const entry = entriesById.get(sampleAt >= 0 ? parts[sampleAt + 1] : parts[0] === 'pattern' ? parts[1] : '');
+    let [view, id, patternKey] = sampleAt >= 0 ? parts.slice(0, sampleAt) : parts;
+    if (entry && (sampleAt === 0 || view === 'pattern')) [view, id] = entry.styleId ? ['style', entry.styleId] : ['techniques'];
+    if (view === 'compare') {
+      if (!styleById.has(id)) id = undefined;
+      if (!id || !comparisonPatterns.has(patternKey)) patternKey = undefined;
+      return { view, id, patternKey, key: [view, id, patternKey].filter(Boolean).join('/'), entry };
+    }
+    if (view === 'techniques' || view === 'components') return { view: 'techniques', key: 'techniques', entry };
+    const scope = view === 'style' && styleById.has(id) ? id
+      : (view === 'atlas' || view === 'styles') && groupById.has(id) ? `group:${id}` : '';
+    return { view: 'styles', scope, key: styleScopeKey(scope), entry };
   }
 
   function currentHeading() { return $('.page-title', home.hidden ? page : home) || main; }
 
-  function syncRoute(initial = false) {
-    const { view, id, key, entry } = currentRoute();
+  function syncRoute(initial = false, keepFocus = false) {
+    const { view, id, patternKey, scope, key, entry } = currentRoute();
     if (key !== pageKey) {
       if (pageKey) historyScroll.set(pageKey, window.scrollY);
       hideDrawer(false);
-      pageCleanup();
-      pageCleanup = () => {};
-      inPageSearch = undefined;
+      const reuseStyleBrowser = view === 'styles' && pageView === 'styles' && styleBrowser;
+      if (reuseStyleBrowser) {
+        const stored = history.state?.simpuiStyleFilters;
+        if (stored?.scope === scope) Object.assign(stylePreferences, stored);
+        else Object.assign(stylePreferences, { query: '', category: '', scope, limit: batchSize });
+      }
       pageKey = key;
-      home.hidden = view !== 'techniques';
-      page.hidden = view === 'techniques';
-      catalogHost.replaceChildren();
-      page.replaceChildren();
-      const activeNav = view === 'techniques' ? view : 'atlas';
+      pageView = view;
+      if (reuseStyleBrowser) styleBrowser(scope);
+      else {
+        pageCleanup();
+        pageCleanup = () => {};
+        inPageSearch = undefined;
+        styleBrowser = undefined;
+        home.hidden = view !== 'styles';
+        page.hidden = view === 'styles';
+        styleHost.replaceChildren();
+        page.replaceChildren();
+        if (view === 'styles') showStyleLibrary(scope);
+        else if (view === 'techniques') showTechniques();
+        else if (view === 'compare') showCompare(id, patternKey);
+      }
+      const activeNav = view === 'techniques' ? view : 'styles';
       document.querySelectorAll('[data-nav]').forEach((item) => {
         if (item.dataset.nav === activeNav) item.setAttribute('aria-current', 'page');
         else item.removeAttribute('aria-current');
       });
-      if (view === 'techniques') showCatalog();
-      else if (view === 'atlas') showAtlas();
-      else if (view === 'group') showGroup(groupById.get(id));
-      else if (view === 'style') showStyle(styleById.get(id));
-      else if (view === 'compare') showCompare(id);
       const heading = currentHeading();
       document.title = `SimpUI — ${heading.textContent}`;
-      if (!initial) {
+      if (!initial && !keepFocus) {
         window.scrollTo(0, historyScroll.get(key) || 0);
         if (!entry) heading.focus({ preventScroll: true });
       }
     }
-    if (entry) showDrawer(entry);
+    if (entry) {
+      if (!drawerOpener && history.state?.simpuiDrawer === pageKey) drawerOpener = $(`#sample-title-${CSS.escape(entry.id)} .pattern-open`);
+      showDrawer(entry);
+    }
     else hideDrawer(true);
   }
 

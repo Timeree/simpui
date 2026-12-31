@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="试玩界面组件和应用视图，查找交互实现技法，并比较 iOS、Material Design 等设计风格。">
+  <meta name="description" content="试玩 iOS、Material 等不同风格的界面样式，查看实现技法，复制当前预览的 CSS 令牌。">
   <meta name="theme-color" content="#f5f6f8">
-  <title>SimpUI — 组件库</title>
+  <title>SimpUI — UI 样式库</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script>
     (() => {
@@ -63,13 +63,13 @@
   <a class="skip-link" href="#main">跳到主要内容</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="#techniques" aria-label="SimpUI 首页">
+      <a class="brand" href="#styles" aria-label="SimpUI 首页 · UI 样式库">
         <svg class="brand-icon" aria-hidden="true"><use href="#icon-brand"/></svg>
         <span lang="en">SimpUI</span>
       </a>
       <nav class="site-nav" aria-label="主导航">
-        <a href="#techniques" data-nav="techniques" aria-current="page">组件库</a>
-        <a href="#atlas" data-nav="atlas">设计风格</a>
+        <a href="#styles" data-nav="styles" aria-current="page"><span lang="en">UI</span> 样式库</a>
+        <a href="#techniques" data-nav="techniques">组件演示</a>
       </nav>
       <div class="header-actions">
         <a class="icon-button" href="https://github.com/Timeree/simpui" aria-label="查看 GitHub 仓库" title="GitHub 仓库">
@@ -83,13 +83,16 @@
   </header>
 
   <main class="wrap" id="main" tabindex="-1">
-    <div class="catalog-view" id="home-view">
-      <header class="catalog-intro">
-        <h1 class="page-title" id="catalog-title" tabindex="-1">组件库</h1>
-        <p class="page-description">在卡片里试玩交互，点名称查看实现技法。</p>
+    <div class="catalog-view library-view" id="home-view">
+      <header class="catalog-intro library-intro">
+        <div>
+          <h1 class="page-title" id="library-title" tabindex="-1"><span lang="en">UI</span> 样式库</h1>
+          <p class="page-description">在卡片里试玩，打开详情查看技法和 CSS 令牌。</p>
+        </div>
+        <a class="text-action library-compare" id="library-compare" href="#compare">风格对照 <svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></a>
       </header>
-      <div id="catalog-browser"></div>
-      <noscript><p class="no-script">请启用 JavaScript 以试玩组件和浏览设计风格。</p></noscript>
+      <div id="style-browser"></div>
+      <noscript><p class="no-script">请启用 JavaScript 以试玩 UI 样式。</p></noscript>
     </div>
     <div class="page-view" id="page-view" hidden></div>
   </main>
@@ -126,13 +129,13 @@
           <p id="detail-technique-text"></p>
         </section>
         <ul class="detail-tags" id="detail-tags" aria-label="标签" hidden></ul>
+        <p class="notes-source detail-source" id="detail-source" hidden></p>
       </div>
     </div>
   </dialog>
 
   <template id="pattern-template">
     <article class="pattern-card">
-      <p class="specimen-label card-label"></p>
       <h3 class="card-title">
         <button class="pattern-open" type="button" aria-haspopup="dialog" aria-controls="pattern-detail">
           <span class="pattern-names"><span class="pattern-name"></span><span class="pattern-original" lang="en" hidden></span></span>

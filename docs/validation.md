@@ -1,22 +1,25 @@
-# Static validation
+# 校验说明
 
-From the project root, run with Node.js 20 or later:
+在仓库根目录使用 Node.js 20 或更新版本：
 
 ```sh
 node scripts/validate.mjs
 ```
 
-`npm run validate` runs the same check in the Pages workflow. No installation, build, server, or network access is needed. The script prints validated counts on success and exits with status `1` on failure, listing the affected files and fields.
+`npm run validate` 执行同一检查，GitHub Pages 工作流也使用它。无需安装依赖、构建、启动服务器或联网。成功时输出数量，失败时列出文件和字段并以状态码 `1` 退出。
 
-Current library: **66 entries** (49 general techniques, 8 reusable components, and 9 application views). The secondary styles section has **31 styles and 310 samples**.
+当前数据：**31 种风格、310 个样式样例**。每种风格包括 5 个交互样例、1 个令牌检查器和 4 个基础样式。组件演示另有 **66 项**：49 项通用交互与技法、8 个可复用组件、9 个应用视图。
 
-## Checks
+## 静态校验
 
-- **Files and loading:** Required site files exist and are nonempty. JavaScript syntax is checked, including classic inline scripts in `index.html`. The required scripts load without `async`, in dependency order. Static asset URLs in `index.html`, site stylesheets, and manifest icons must be relative and resolve to nonempty files. Embedded data URLs and fragment references are allowed.
-- **Core catalog:** `catalog.js` registers 49 entries across seven categories. The validator checks bilingual metadata, search terms, difficulty, and demo fields.
-- **Component kit and workbench:** The `component-` entries register a mount function and standalone source exporter. The workbench exposes `mount`; both asset pairs load before the application.
-- **Style atlas:** All three packs append to their shared VM array. Each pack has at least eight styles with unique IDs, bilingual metadata, traits, supported pattern variants, and source links for platform and system styles. Each style defines all 17 scoped `--sl-*` tokens, with basic checks for malformed color values.
-- **App views and foundations:** Each supplement is checked if either file is present or linked. Its JS and CSS must both load, with views before `app.js` and foundations before `style-lab.js`. The views catalog has at least eight `view-` entries. The foundation catalog is nonempty, with unique keys distinct from atlas families. Both require bilingual metadata and mount functions.
-- **Atlas output:** `style-lab.js` exposes the styles, groups, and the expected number of samples for each style. Entry IDs must be unique across the entire library and style catalog.
+- **文件与加载**：检查必需文件、JavaScript 语法（含经典内联脚本）、脚本加载顺序及静态资源相对路径。允许内嵌数据 URL 和片段引用。
+- **样式与样例**：核对样式包、样例变体、原始规范链接字段及每种风格的 17 项 `--sl-*` 令牌。检查样例数量、元数据和挂载接口，以及 `style-lab.js` 的 CSS 令牌导出接口。
+- **组件演示与详情**：检查通用技法、可复用组件及应用视图的中英文元数据和演示字段，核对挂载接口、详情工作台和独立 HTML 的结构、内联脚本及静态资源引用。两套目录的条目 ID 不可重复。
 
-The VM evaluates trusted project scripts without mounting demos. Check interactions, responsive layout, color contrast, and accessibility in a browser, and open a copied HTML example independently of the library.
+## 浏览器复测
+
+静态校验不挂载示例，不能代替交互测试。通过静态服务器在 `/simpui/` 子路径复测：
+
+1. 从首页试玩样式，搜索「底部标签栏」、`Navigation Rail` 或实现技法 `aria-current`；组合分类与风格筛选，继续加载，再试 `#compare`。
+2. 打开「底部标签栏」详情，调整预览宽度与强调色。核对复制的 CSS 含当前预览计算出的 17 项令牌，不包含 HTML。在 `#techniques` 复制「自动补全组合框」的 HTML，保存并独立打开，试用方向键和 `Enter` 选择建议。
+3. 测试样例直达链接 `#styles/sample/ios-navigation`、旧链接 `#atlas/sample/ios-navigation` 及返回焦点。复测 360 px、浅色与深色、减少动态效果；参照[无障碍检查清单](accessibility.md)。确认没有控制台或资源加载错误，也没有第三方资源请求。
