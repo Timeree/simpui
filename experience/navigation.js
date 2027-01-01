@@ -3,7 +3,13 @@
   const header = document.querySelector('.site-header');
   const progress = document.querySelector('.site-progress');
   const links = Array.from(document.querySelectorAll('.site-rail a'));
+  const mobileLinks = Array.from(document.querySelectorAll('.mobile-rail a'));
+  const currentChapter = document.querySelector('.wayfinding-current');
+  const currentTechnique = document.querySelector('.wayfinding-technique-current');
   const landmarks = links.map((link) => document.getElementById(link.hash.slice(1)));
+  const wayfinding = document.querySelector('.mobile-rail .wayfinding');
+  const summary = wayfinding?.querySelector('summary');
+  const dialog = document.querySelector('.scene-finder');
   let positions = [];
   let available = 0;
   let active = -1;
@@ -17,6 +23,11 @@
     if (at !== active) {
       links[active]?.removeAttribute('aria-current');
       links[at]?.setAttribute('aria-current', 'location');
+      mobileLinks[active]?.removeAttribute('aria-current');
+      mobileLinks[at]?.setAttribute('aria-current', 'location');
+      const chapter = mobileLinks[at];
+      if (currentChapter && chapter) currentChapter.textContent = `章节 ${String(at + 1).padStart(2, '0')}/${String(links.length).padStart(2, '0')} · ${chapter.dataset.name}`;
+      if (currentTechnique && chapter) currentTechnique.textContent = chapter.dataset.technique;
       active = at;
     }
     progress.style.setProperty('--page-progress', available ? Math.min(1, y / available) : 0);
@@ -38,7 +49,27 @@
   landmarks.filter(Boolean).forEach((section) => observer.observe(section));
   measure();
 
-  const dialog = document.querySelector('.scene-finder');
+  mobileLinks.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
+      const target = document.getElementById(link.hash.slice(1));
+      if (target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      wayfinding.open = false;
+    });
+  });
+  wayfinding?.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.key !== 'Escape' || !wayfinding.open) return;
+    event.preventDefault();
+    wayfinding.open = false;
+    summary.focus({ preventScroll: true });
+  });
+  wayfinding?.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !wayfinding.contains(event.relatedTarget) && !dialog.contains(event.relatedTarget)) wayfinding.open = false;
+  });
+  if (wayfinding) document.addEventListener('pointerdown', (event) => {
+    if (wayfinding.open && !wayfinding.contains(event.target) && !dialog.contains(event.target)) wayfinding.open = false;
+  });
+
   const trigger = document.querySelector('[data-open-finder]');
   const input = document.querySelector('#finder-query');
   const empty = dialog.querySelector('.finder-empty');

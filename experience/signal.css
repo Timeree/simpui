@@ -61,8 +61,14 @@
   touch-action: none;
 }
 .sig-dial:active { cursor: grabbing; }
-.sig-stage:has(.sig-dial:hover) .sig-rotor > :first-child,
-.sig-stage:has(.sig-dial:focus-visible) .sig-rotor > :first-child { stroke: var(--sig-lime); stroke-width: 3; }
+.sig-stage.sig-dial-focused .sig-rotor > :first-child {
+  stroke: var(--sig-lime);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+@media (forced-colors: active) {
+  .sig-stage.sig-dial-focused .sig-rotor > :first-child { stroke: Highlight; }
+}
 
 .sig-deck { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding-inline: 2.4%; }
 .sig-hint, .sig-static { margin: 0; color: var(--sig-muted); font-size: 13px; }

@@ -39,6 +39,9 @@
   <link rel="stylesheet" href="./experience/press.css">
   <link rel="stylesheet" href="./experience/spectrum.css">
   <link rel="stylesheet" href="./experience/trace.css">
+  <link rel="stylesheet" href="./experience/surface.css">
+  <link rel="stylesheet" href="./experience/handoff.css">
+  <link rel="stylesheet" href="./experience/wayfinding.css">
   <script src="./experience/settings.js" defer></script>
   <script src="./experience/navigation.js" defer></script>
   <script src="./experience/signal.js" defer></script>
@@ -47,6 +50,7 @@
   <script src="./experience/press.js" defer></script>
   <script src="./experience/spectrum.js" defer></script>
   <script src="./experience/trace.js" defer></script>
+  <script src="./experience/handoff.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#experience">跳到体验</a>
@@ -70,6 +74,23 @@
         </button>
         <a class="site-action" href="./library.html">技法库 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
       </div>
+      <nav class="mobile-rail" aria-label="体验章节">
+        <details class="wayfinding">
+          <summary>
+            <span class="wayfinding-current" data-live>章节 01/06 · 信号仪</span>
+            <span class="wayfinding-technique-current" data-live>旋钮与矢量波形</span>
+            <span class="wayfinding-static">浏览六章</span>
+          </summary>
+          <div class="wayfinding-list">
+            <a href="#scene-signal" data-name="信号仪" data-technique="旋钮与矢量波形"><span class="wayfinding-number">01</span><span class="wayfinding-name">信号仪</span><span class="wayfinding-technique">旋钮与矢量波形</span></a>
+            <a href="#scene-aperture" data-name="光阑" data-technique="滚动与裁切"><span class="wayfinding-number">02</span><span class="wayfinding-name">光阑</span><span class="wayfinding-technique">滚动与裁切</span></a>
+            <a href="#scene-mechanism" data-name="机构" data-technique="透视与分层拖动"><span class="wayfinding-number">03</span><span class="wayfinding-name">机构</span><span class="wayfinding-technique">透视与分层拖动</span></a>
+            <a href="#scene-press" data-name="字压" data-technique="字宽与倾斜"><span class="wayfinding-number">04</span><span class="wayfinding-name">字压</span><span class="wayfinding-technique">字宽与倾斜</span></a>
+            <a href="#scene-spectrum" data-name="光谱台" data-technique="纸面与减弱动效"><span class="wayfinding-number">05</span><span class="wayfinding-name">光谱台</span><span class="wayfinding-technique">纸面与减弱动效</span></a>
+            <a href="#scene-trace" data-name="回执" data-technique="本地记录与导出"><span class="wayfinding-number">06</span><span class="wayfinding-name">回执</span><span class="wayfinding-technique">本地记录与导出</span></a>
+          </div>
+        </details>
+      </nav>
     </div>
     <div class="site-progress" aria-hidden="true"></div>
   </header>
@@ -154,6 +175,7 @@
         <p class="sig-foot"><span>SimpUI / 交互实验</span><span>矢量波形 · 旋转映射</span></p>
       </div>
     </section>
+    <a class="handoff" href="#scene-aperture"><span class="handoff-inner wrap"><span aria-hidden="true">01 → 02</span><span class="handoff-meter" aria-hidden="true"></span><span class="handoff-next">进入光阑 <span aria-hidden="true">↘</span></span></span></a>
     <section class="scene aperture" id="scene-aperture" aria-labelledby="aperture-title">
       <div class="wrap aperture-layout">
         <header class="aperture-head">
@@ -234,6 +256,7 @@
         </figure>
       </div>
     </section>
+    <a class="handoff" href="#scene-mechanism"><span class="handoff-inner wrap"><span aria-hidden="true">02 → 03</span><span class="handoff-meter" aria-hidden="true"></span><span class="handoff-next">进入机构 <span aria-hidden="true">↘</span></span></span></a>
     <section class="scene mechanism" id="scene-mechanism" aria-labelledby="mech-title">
       <div class="mech-wrap">
         <header class="mech-head">
@@ -259,6 +282,7 @@
         </div>
       </div>
     </section>
+    <a class="handoff" href="#scene-press"><span class="handoff-inner wrap"><span aria-hidden="true">03 → 04</span><span class="handoff-meter" aria-hidden="true"></span><span class="handoff-next">进入字压 <span aria-hidden="true">↘</span></span></span></a>
     <section class="scene press-scene" id="scene-press" aria-labelledby="press-title">
       <div class="press-wrap">
         <header class="press-head">
@@ -266,7 +290,11 @@
           <h2 id="press-title" class="scene-title">把信息，压成字</h2>
         </header>
         <div class="press-controls">
-          <p id="press-instruction" class="press-instruction">按住纸面拖动，或聚焦纸面后按方向键</p>
+          <p id="press-instruction" class="press-instruction">横拖印张调字宽；拖动对应滑杆或用方向键微调</p>
+          <div class="press-adjust">
+            <label class="press-adjustment"><span>字宽</span><input type="range" min="0" max="100" value="50"></label>
+            <label class="press-adjustment"><span>倾斜</span><input type="range" min="0" max="100" value="50"></label>
+          </div>
           <button class="press-reset" type="button">复位字形</button>
         </div>
         <div class="press-sheet" role="group" aria-label="真空光速印张">
@@ -280,6 +308,7 @@
         </div>
       </div>
     </section>
+    <a class="handoff" href="#scene-spectrum"><span class="handoff-inner wrap"><span aria-hidden="true">04 → 05</span><span class="handoff-meter" aria-hidden="true"></span><span class="handoff-next">进入光谱台 <span aria-hidden="true">↘</span></span></span></a>
     <section class="scene spectrum-scene" id="scene-spectrum" aria-labelledby="spectrum-title">
       <div class="spectrum-wrap">
         <header class="spectrum-head">
@@ -295,12 +324,13 @@
               <div class="spectrum-control"><h3>表面</h3><div class="spectrum-options" role="group" aria-label="选择页面表面"><button class="spectrum-option" type="button" data-spectrum-value="paper" aria-pressed="false">纸面</button><button class="spectrum-option" type="button" data-spectrum-value="graphite" aria-pressed="true">石墨</button></div></div>
               <div class="spectrum-control"><h3>动效</h3><div class="spectrum-options" role="group" aria-label="选择动效偏好"><button class="spectrum-option" type="button" data-motion-value="off" aria-pressed="false">静止</button><button class="spectrum-option" type="button" data-motion-value="on" aria-pressed="false">流动</button><button class="spectrum-option" type="button" data-motion-value="system" aria-pressed="true">系统</button></div></div>
             </div>
-            <div class="spectrum-readout" aria-live="polite"><strong>石墨 · 系统</strong>设置即时作用于整页</div>
+            <div class="spectrum-readout" aria-live="polite"><strong>石墨 · 系统</strong>切换六章底板，保留装置材质</div>
           </aside>
         </div>
         <div class="spectrum-foot"><span>全局色板</span><span>动效偏好</span></div>
       </div>
     </section>
+    <a class="handoff" href="#scene-trace"><span class="handoff-inner wrap"><span aria-hidden="true">05 → 06</span><span class="handoff-meter" aria-hidden="true"></span><span class="handoff-next">进入回执 <span aria-hidden="true">↘</span></span></span></a>
     <section class="scene trace-scene" id="scene-trace" aria-labelledby="trace-title">
       <div class="wrap">
         <header class="trace-header"><span class="marker">06 / 回执 · TRACE</span></header>
@@ -382,7 +412,7 @@
       <button type="submit">关闭</button>
     </form>
     <ul class="finder-items">
-      <li data-keywords="拖动 触控 矢量 svg waveform 校准 signal"><a href="#scene-signal"><span>01</span>信号<span class="finder-terms">旋钮与径向绘图</span></a></li>
+      <li data-keywords="拖动 触控 矢量 svg waveform 校准 signal"><a href="#scene-signal"><span>01</span>信号仪<span class="finder-terms">旋钮与矢量波形</span></a></li>
       <li data-keywords="光学 蒙版 叠层 mask clip scroll aperture"><a href="#scene-aperture"><span>02</span>光阑<span class="finder-terms">滚动与裁切</span></a></li>
       <li data-keywords="滑台 空间 复位 transform 3d mechanism"><a href="#scene-mechanism"><span>03</span>机构<span class="finder-terms">透视与分层拖动</span></a></li>
       <li data-keywords="排版 排印 活字 字形 光速 text typography press"><a href="#scene-press"><span>04</span>字压<span class="finder-terms">字宽与倾斜</span></a></li>

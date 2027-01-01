@@ -3,6 +3,7 @@
   if (!scene) return;
   const find = selector => scene.querySelector(selector);
   const dial = find('.sig-dial');
+  const stage = dial.parentElement;
   const rotor = find('.sig-rotor');
   const arc = find('.sig-arc[pathLength]');
   const wave = find('.sig-wave');
@@ -84,6 +85,16 @@
     dial.addEventListener(name, event => { if (drag && event.cancelable) event.preventDefault(); }, {passive: false});
   }
   dial.addEventListener('input', () => render(true));
+  dial.addEventListener('focus', () => stage.classList.add('sig-dial-focused'));
+  dial.addEventListener('blur', () => stage.classList.remove('sig-dial-focused'));
+  dial.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    const increase = event.key === '+' || (event.key === '=' && event.shiftKey);
+    const decrease = event.key === '-' || event.key === '−';
+    if (!increase && !decrease) return;
+    event.preventDefault();
+    set(dial.valueAsNumber + (increase ? 5 : -5));
+  });
   for (const button of steps) {
     button.addEventListener('click', () => set(dial.valueAsNumber + Number(button.dataset.sigStep), true));
   }

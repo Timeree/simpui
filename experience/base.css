@@ -86,13 +86,10 @@ svg { display: block; }
   .site-header__row { grid-template-columns: 1fr auto; }
   .site-rail { display: none; }
   .site-actions { gap: 16px; }
-  :root:not(.is-live) { scroll-padding-top: calc(var(--nav-height) + 44px); }
-  :root:not(.is-live) .site-rail { display: flex; justify-content: center; grid-row: 2; grid-column: 1 / -1; }
-  :root:not(.is-live) .site-header__row { grid-template-rows: var(--nav-height) 44px; height: auto; row-gap: 0; }
 }
 @media (max-width: 420px) {
   .site-actions { gap: 12px; }
-  .site-key, .finder-items .finder-terms { display: none; }
+  .site-key { display: none; }
 }
 @media (pointer: coarse) { .site-key { display: none; } }
 
