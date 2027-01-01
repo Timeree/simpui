@@ -1,14 +1,14 @@
-# SimpUI · 界面，有回应
+# SimpUI · 活体等高线
 
 [体验首页](https://timeree.github.io/simpui/) · [技法库](https://timeree.github.io/simpui/library.html) · [GitHub](https://github.com/Timeree/simpui)
 
 ## 首页怎么玩
 
-桌面用顶部编号导航，手机点开顶部的当前章节即可选章，也可用「找技法」（`Ctrl` / `⌘` + `K`）直达。章节之间可沿原生页面滚动，或点击「进入下一章」的过渡链接直达。
+首屏是一张可塑造的等高线版画。滚动或用顶部导航切换制作阶段，始终编辑同一张图版。
 
-- **信号、光阑**：转动旋钮改变波形；滚动拆层，拖动刻度尺看剖面。
-- **机构、字压**：沿导轨移动模块；横拖印张调字宽，或用「字宽」「倾斜」两个滑杆分别调整，滑杆支持方向键。
-- **光谱台、回执**：在「纸面」和「石墨」之间切换六章底板，不改变装置本身的材质；也可调整动效。在回执下载带有操作印记的 SVG 图版，或复制文字，无需集齐。
+- **牵引**：拖动图面拉起地形，或用「横向」「纵向」「起伏」滑杆调整。
+- **叠印、转光**：调整线密度和红蓝套色偏移，再转动来光方向，观察坡面明暗。滑杆也可用方向键操作。
+- **出版**：下载当前作品的独立 SVG（`simpui-contours.svg`），或复制链接分享当前参数。
 
 ## 技法库
 
@@ -18,7 +18,7 @@
 - [样式详情示例](https://timeree.github.io/simpui/library.html#styles/sample/ios-navigation)：调整预览宽度和强调色，复制当前 CSS 令牌。
 - [组件演示](https://timeree.github.io/simpui/library.html#techniques)：8 个可复用组件可导出独立 HTML；通用技法与应用视图仅提供交互演示和实现说明。
 
-旧首页的样式库分享链接会跳转到 `library.html`，保留查询参数和片段。
+旧样式库分享链接会跳转到 `library.html`，保留查询参数和片段；旧六章锚点会转到新版相应制作阶段。
 
 ## 本地运行
 
@@ -34,7 +34,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 | 路径 | 用途 |
 | --- | --- |
-| `index.html`、`experience/` | 体验首页与独立场景资源 |
+| `index.html`、`experience/` | 等高线图版、制作阶段与作品导出 |
 | `library.html`、`app.js`、`styles.css` | 样式库界面及筛选、搜索、详情 |
 | `styles/`、`style-lab.*`、`workbench.*` | 风格、基础样式、对照及导出 |
 | `catalog.js`、`components.*`、`views.*` | 通用技法、可复用组件、应用视图 |
@@ -42,4 +42,4 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 两页各用独立的脚本和样式；资源使用相对路径，以支持 GitHub Pages 的 `/simpui/` 子路径。工作流校验源码和实际发布文件，仅从 `main` 部署；拉取请求只校验。分叉仓库可在 **Settings → Pages** 将来源设为 **GitHub Actions**。
 
-复测场景、键盘通路与系统「减少动态效果」时，参照[校验说明](docs/validation.md)和[无障碍检查清单](docs/accessibility.md)。
+复测编辑、导出、兼容入口与无障碍行为时，参照[校验说明](docs/validation.md)和[无障碍检查清单](docs/accessibility.md)。

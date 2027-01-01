@@ -1,0 +1,11 @@
+#work-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  color: #192668;
+}
+
+#work-svg text {
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}

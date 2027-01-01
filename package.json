@@ -3,7 +3,7 @@
   "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "An immersive UI interaction experience with a companion library of playable styles and components.",
+  "description": "Living Contours: shape, overprint, and light one terrain print, export it as SVG, and explore the companion UI technique library.",
   "homepage": "https://timeree.github.io/simpui/",
   "repository": {
     "type": "git",

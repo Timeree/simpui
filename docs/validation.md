@@ -20,6 +20,6 @@ node scripts/validate.mjs
 
 静态校验不挂载示例，不能代替交互测试。通过静态服务器在 `/simpui/` 子路径复测：
 
-1. 试玩首页场景，用指针、触摸和键盘操作。检查场景锚点留在首页；访问 `/?from=check#/atlas/sample/ios-navigation` 的站点相对地址，确认跳转至 `library.html`，保留查询参数与完整片段。
-2. 在 `library.html` 搜索、筛选并试用 `#compare`；打开样式详情调整宽度和强调色，核对导出的 17 项 CSS 令牌。到 `#techniques` 复制「自动补全组合框」的 HTML，保存后独立运行。
-3. 在窄屏和桌面检查控制台、请求（无第三方资源）、返回焦点和减少动态效果；参照[无障碍检查清单](accessibility.md)。
+1. 用指针、触摸和键盘编辑首屏图版，切换「牵引 → 叠印 → 转光 → 出版」，确认参数保留。下载 SVG 后离线打开；在新会话打开分享链接，核对图版是否还原。
+2. 访问 `/simpui/?from=check#scene-trace`，确认留在首页、保留查询参数并改为 `#scene-finish`。访问 `/simpui/?from=check#/atlas/sample/ios-navigation`，确认跳转至 `library.html`，保留查询参数和完整片段。
+3. 在 `library.html` 搜索、筛选并试用 `#compare`；核对样式详情导出的 17 项 CSS 令牌，以及「自动补全组合框」导出的 HTML 能独立运行。窄屏和桌面都检查控制台、网络请求、焦点和减少动态效果；参照[无障碍检查清单](accessibility.md)。

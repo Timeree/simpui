@@ -1,7 +1,7 @@
 {
-  "name": "SimpUI · 交互体验站",
+  "name": "SimpUI · 活体等高线",
   "short_name": "SimpUI",
-  "description": "在交互场景中探索界面技法，或进入样式与组件库深入试玩。",
+  "description": "在同一张图版上牵引地形、叠印和转光，下载 SVG 或分享作品链接。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
